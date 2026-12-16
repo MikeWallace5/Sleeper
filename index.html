@@ -4,26 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>League points race</title>
-<meta name="description" content="Live season total points and Hue Bowl standings for our Sleeper fantasy football league.">
-<meta name="theme-color" content="#0f4d2c">
+<meta name="description" content="Live season total points, Hue Bowl standings and side-pot money for our Sleeper fantasy football league.">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Points Race">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef2ee,#06120b);--card:light-dark(#ffffff,#0f2218);--ink:light-dark(#0e1a13,#eaf2ec);--mut:light-dark(#5a6b61,#98aea1);--line:light-dark(#e3e9e4,#1d3427);--trk:light-dark(#e6ece7,#1a3125);--bar:light-dark(#1d7a47,#3fa06a);--act:light-dark(#0f4d2c,#ffd23f);--turf:#0f4d2c;--flag:#ffd23f;--chalk:#f4f7f2;--pos:light-dark(#15803d,#4ade80);--neg:light-dark(#dc2626,#f87171);--tabh:60px}
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);
+--label:light-dark(#000,#fff);--label2:light-dark(rgba(60,60,67,.6),rgba(235,235,245,.6));--label3:light-dark(rgba(60,60,67,.3),rgba(235,235,245,.3));
+--sep:light-dark(rgba(60,60,67,.29),rgba(84,84,88,.65));--fill:light-dark(rgba(120,120,128,.16),rgba(120,120,128,.32));--press:light-dark(#d1d1d6,#2c2c2e);
+--blue:light-dark(#007aff,#0a84ff);--green:light-dark(#248a3d,#30d158);--greenF:light-dark(#34c759,#30d158);--red:light-dark(#d70015,#ff453a);--redF:light-dark(#ff3b30,#ff453a);
+--orange:light-dark(#ff9500,#ff9f0a);--yellow:light-dark(#ffcc00,#ffd60a);--chrome:light-dark(rgba(249,249,249,.8),rgba(22,22,22,.78));
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,system-ui,sans-serif;
+--round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;--tabh:50px}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+html{background:var(--bg)}
+html,body{margin:0}
+body{background:var(--bg);color:var(--label);font:17px/1.3 var(--font);letter-spacing:-.01em;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -31,164 +37,155 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <body>
 
 <style>
-.bar-top{position:sticky;top:0;z-index:5;background:repeating-linear-gradient(90deg,#0f4d2c 0 64px,#125733 64px 128px);color:var(--chalk);padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
-.bar-top .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.bar-top .ttl{flex:1}
-.bar-top h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar-top p{margin:2px 0 0;font-size:13px;color:#cfe3d6}
-.ref{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1)}
-.ref:active{background:rgba(255,255,255,.2)}
-.ref svg{width:22px;height:22px}
-.ref.spin svg{animation:spin .9s linear infinite}
+.nav{position:sticky;top:0;z-index:10;padding-top:env(safe-area-inset-top,0px);transition:background-color .2s,box-shadow .2s}
+.nav.solid{background:var(--chrome);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 .5px 0 var(--sep)}
+.nav .in{max-width:680px;margin:0 auto;height:44px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px))}
+.nav-t{text-align:center;font-weight:600;font-size:17px;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav.solid .nav-t{opacity:1}
+.nav-b{grid-column:3;width:44px;height:44px;display:grid;place-items:center;color:var(--blue)}
+.nav-b:active{opacity:.4}
+.nav-b svg{width:22px;height:22px}
+.nav-b.spin svg{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.lt{padding:2px 4px 14px}
+.lt p{font-size:13px;font-weight:600;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.lt h1{font-size:34px;font-weight:700;letter-spacing:.01em;line-height:1.15}
 </style>
-<header class="bar-top">
+<header class="nav" id="nav">
   <div class="in">
-    <div class="ttl"><h1 id="lgName">League points race</h1><p id="stamp">Loading live scores…</p></div>
-    <button class="ref" id="refresh" type="button" aria-label="Refresh scores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+    <span class="nav-t" id="navT" style="grid-column:2">Points race</span>
+    <button class="nav-b" id="refresh" type="button" aria-label="Refresh scores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.2h-4.2"/></svg></button>
   </div>
 </header>
 
 <style>
-main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 24px) max(16px,env(safe-area-inset-left,0px))}
-.hero{border-radius:18px;padding:20px;margin-bottom:16px}
-.hero.race{background:repeating-linear-gradient(90deg,#0f4d2c 0 56px,#125733 56px 112px);color:var(--chalk)}
-.hero.hue{background:var(--flag);color:#1d1a05}
-.hero .lbl{font-size:14px;margin:0 0 6px;opacity:.85}
-.hero h2{font-size:clamp(30px,8vw,40px)}
-.hero .big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-top:10px}
-.hero .big b{font:700 clamp(36px,10vw,48px)/1 "Barlow Condensed","Arial Narrow",sans-serif}
-.hero.race .big b{color:var(--flag)}
-.hero .big span{font-size:15px}
-.hero .msg{margin:10px 0 0;font-size:15px}
-.sect{font-size:14px;font-weight:600;color:var(--mut);margin:20px 4px 8px}
-.list{list-style:none;margin:0;padding:0;background:var(--card);border-radius:16px;overflow:hidden}
-.list>li+li{border-top:1px solid var(--line)}
-.row{width:100%;display:grid;grid-template-columns:22px 40px minmax(0,1fr) auto 18px;gap:10px;align-items:center;padding:12px 14px 12px 12px;min-height:66px;text-align:left}
-.row:active{background:var(--trk)}
-.rk{font:700 19px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-align:center;color:var(--mut)}
-.rk.lead{color:light-dark(#a87d00,var(--flag))}
-.av{width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--avc,#1d7a47);color:#fff;font:700 19px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 28px) max(16px,env(safe-area-inset-left,0px))}
+.card{background:var(--card);border-radius:12px}
+.sum{border-radius:18px;padding:16px 16px 18px;margin-bottom:28px}
+.sum-h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--label2)}
+.tile{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none}
+.tile svg{width:18px;height:18px}
+.tile.blue{background:var(--blue)}.tile.orange{background:var(--orange)}.tile.green{background:var(--greenF)}
+.sum-who{display:flex;align-items:center;gap:12px;margin-top:14px}
+.sum-name{font-size:22px;font-weight:700;line-height:1.15}
+.sum-num{display:flex;align-items:baseline;gap:6px;margin-top:10px;font-family:var(--round)}
+.sum-num b{font-size:44px;font-weight:700;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+.sum-num span{font-size:17px;font-weight:600;color:var(--label2)}
+.sum-cap{margin-top:8px;font-size:15px;color:var(--label2);line-height:1.35}
+.lh{font-size:13px;font-weight:400;color:var(--label2);padding:0 16px 7px}
+.lf{font-size:13px;color:var(--label2);padding:7px 16px 0;line-height:1.4}
+.list{list-style:none;margin:0;padding:0;overflow:hidden}
+.list>li{position:relative}
+.list>li+li::before,.det li+li::before,.det li:first-child::before{content:"";position:absolute;top:0;right:0;left:var(--inset,96px);height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
+.row{width:100%;display:grid;grid-template-columns:22px 38px minmax(0,1fr) auto 14px;gap:0 12px;align-items:center;padding:10px 14px 10px 12px;min-height:62px;text-align:left}
+.row:active{background:var(--press)}
+.rk{font-size:15px;font-weight:600;color:var(--label2);text-align:center;font-variant-numeric:tabular-nums}
+.av{width:38px;height:38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--avc,#8e8e93);color:#fff;font:600 17px/1 var(--round)}
 .av::before{content:attr(data-i);grid-area:1/1}
 .av img{grid-area:1/1;width:100%;height:100%;object-fit:cover;display:block}
-.av.ok{background:var(--trk)}
+.av.ok{background:var(--fill)}
 .av.ok::before{content:none}
-.lead-row .av{box-shadow:0 0 0 2px var(--flag)}
-.hl{display:flex;align-items:center;gap:12px}
-.hl .av{width:56px;height:56px;font-size:26px;flex:none;box-shadow:0 0 0 3px var(--flag)}.who{display:grid;gap:7px}
-.nm{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trk{height:6px;border-radius:3px;background:var(--trk);overflow:hidden}
-.bar{display:block;height:100%;border-radius:3px;background:var(--bar)}
-.lead-row .bar{background:#e9b500}
-.pts{text-align:right;display:grid;gap:2px}
-.pts b{font:700 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
-.pts small{font-size:13px;color:var(--mut)}
-.chev{width:18px;height:18px;color:var(--mut);transition:transform .2s}
-.row[aria-expanded=true] .chev{transform:rotate(180deg)}
-.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:0 14px 14px 94px}
-@media(max-width:380px){.det{padding-left:14px}}
-.det div{background:var(--bg);border-radius:10px;padding:8px 10px}
-.det span{display:block;font-size:12px;color:var(--mut)}
-.det b{font:700 18px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
-.det b.nil{color:var(--mut)}
-.pos{color:var(--pos)}.neg{color:var(--neg)}
-.hero.money{background:light-dark(#dff3e6,#123222);color:var(--ink)}
-.hero.money .big b{color:var(--pos)}
-.dv{position:relative;height:6px;border-radius:3px;background:var(--trk)}
-.dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--mut);opacity:.45}
-.dv span{position:absolute;top:0;bottom:0;border-radius:3px}
-.dv .up{left:50%;background:var(--pos)}
-.dv .dn{right:50%;background:var(--neg)}
-.foot{font-size:13px;color:var(--mut);margin:14px 4px 0}
-.empty{padding:20px;color:var(--mut)}
+.lead .av{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--yellow)}
+.sum-who .av{width:52px;height:52px;font-size:22px;flex:none;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--yellow)}
+.mid{display:grid;gap:7px}
+.nm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk,.dv{height:4px;border-radius:2px;background:var(--fill);position:relative;overflow:hidden}
+.bar{display:block;height:100%;border-radius:2px;background:var(--blue)}
+.bar.orange{background:var(--orange)}
+.lead .bar{background:var(--yellow)}
+.dv{overflow:visible}
+.dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;margin-left:-.75px;border-radius:1px;background:var(--label3)}
+.dv span{position:absolute;top:0;bottom:0;border-radius:2px}
+.dv .up{left:50%;background:var(--greenF)}
+.dv .dn{right:50%;background:var(--redF)}
+.val{text-align:right;display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.val b{font-size:17px;font-weight:600}
+.val small{font-size:13px;color:var(--label2)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.chev{width:14px;height:14px;color:var(--label3);transition:transform .2s}
+.row[aria-expanded=true] .chev{transform:rotate(90deg)}
+.det{list-style:none;margin:0;padding:0 0 6px}
+.det li{position:relative;display:flex;justify-content:space-between;gap:12px;padding:11px 16px 11px 96px;font-size:15px}
+.det li:first-child::before{left:var(--inset,96px)}
+.det span{color:var(--label2)}
+.det b{font-weight:500;font-variant-numeric:tabular-nums}
+.det b.nil{color:var(--label3)}
+.empty{padding:16px;color:var(--label2);font-size:15px}
+@media(max-width:360px){.row{grid-template-columns:18px 34px minmax(0,1fr) auto 12px;gap:0 10px}.av{width:34px;height:34px}.det li{padding-left:16px}.list{--inset:16px}}
 </style>
 <main>
-  <section id="v-race" aria-labelledby="t-race">
-    <div class="hero race">
-      <p class="lbl" id="raceLbl">Season total points</p>
-      <div class="hl"><span id="raceAv"></span><h2 id="raceLead">Loading…</h2></div>
-      <div class="big" id="raceBig"></div>
+  <div class="lt"><p id="sub">Loading live scores…</p><h1 id="bigT">Points race</h1></div>
+
+  <section id="v-race" aria-labelledby="bigT">
+    <div class="card sum">
+      <div class="sum-h"><span class="tile blue"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4.5" height="9" rx="1.4"/><rect x="9.75" y="7" width="4.5" height="14" rx="1.4"/><rect x="16" y="3" width="4.5" height="18" rx="1.4"/></svg></span><span id="raceLbl">Season leader</span></div>
+      <div class="sum-who"><span id="raceAv"></span><span class="sum-name" id="raceLead">Loading…</span></div>
+      <div class="sum-num" id="raceNumWrap" hidden><b id="raceNum"></b><span>pts</span></div>
+      <p class="sum-cap" id="raceCap"></p>
     </div>
-    <h3 class="sect">Standings · tap a team for weekly scores</h3>
-    <ol class="list" id="raceList"><li class="empty">Loading live scores from Sleeper…</li></ol>
-    <p class="foot">Regular season is each team's Points For on Sleeper. Every playoff week through Week 18 is added on top.</p>
+    <h2 class="lh">Standings</h2>
+    <ol class="card list" id="raceList"><li class="empty">Loading live scores from Sleeper…</li></ol>
+    <p class="lf">Regular season Points For from Sleeper, plus every playoff week through Week 18. Tap a team for its weekly scores.</p>
   </section>
 
-  <section id="v-hue" aria-labelledby="t-hue" hidden>
-    <div class="hero hue">
-      <p class="lbl">Weeks 15–18 · non-playoff teams</p>
-      <h2>Hue Bowl</h2>
-      <p class="msg" id="hueMsg"></p>
+  <section id="v-hue" aria-labelledby="bigT" hidden>
+    <div class="card sum">
+      <div class="sum-h"><span class="tile orange"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M7 3h10v1.5h3a1 1 0 0 1 1 1V7a4.5 4.5 0 0 1-4.3 4.5A5 5 0 0 1 13 14.4V17h2.5a1.5 1.5 0 0 1 1.5 1.5V21H7v-2.5A1.5 1.5 0 0 1 8.5 17H11v-2.6a5 5 0 0 1-3.7-2.9A4.5 4.5 0 0 1 3 7V5.5a1 1 0 0 1 1-1h3zm0 3.5H5V7a2.5 2.5 0 0 0 2 2.45zm10 0v2.95A2.5 2.5 0 0 0 19 7v-.5z"/></svg></span><span>Weeks 15–18 · non-playoff teams</span></div>
+      <div class="sum-who"><span id="hueAv"></span><span class="sum-name" id="hueLead">Loading…</span></div>
+      <div class="sum-num" id="hueNumWrap" hidden><b id="hueNum"></b><span>pts</span></div>
+      <p class="sum-cap" id="hueCap"></p>
     </div>
-    <h3 class="sect">Standings · tap a team for weekly scores</h3>
-    <ol class="list" id="hueList"><li class="empty">Loading live scores from Sleeper…</li></ol>
-    <p class="foot" id="hueNote"></p>
+    <h2 class="lh">Hue Bowl standings</h2>
+    <ol class="card list" id="hueList"><li class="empty">Loading live scores from Sleeper…</li></ol>
+    <p class="lf" id="hueNote">Everyone starts at 0 in Week 15. Most points through Week 18 wins.</p>
+  </section>
+
+  <section id="v-money" aria-labelledby="bigT" hidden>
+    <div class="card sum">
+      <div class="sum-h"><span class="tile green"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M2.5 6.5A1.5 1.5 0 0 1 4 5h16a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5zM12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/></svg></span><span>Up the most in side pots</span></div>
+      <div class="sum-who"><span id="moneyAv"></span><span class="sum-name" id="moneyLead">Loading…</span></div>
+      <div class="sum-num" id="moneyNumWrap" hidden><b id="moneyNum" class="pos"></b></div>
+      <p class="sum-cap" id="moneyCap"></p>
+    </div>
+    <h2 class="lh">Won and lost</h2>
+    <ol class="card list" id="moneyList"><li class="empty">Loading league finances…</li></ol>
+    <p class="lf">Side pots only, separate from points and head-to-head. Tap a team for each pot.</p>
   </section>
 
   <style>
-  .info{background:var(--card);border-radius:16px;padding:4px 18px}
-  .info section+section{border-top:1px solid var(--line)}
-  .info h3{font-size:22px;margin:16px 0 6px}
-  .info p,.info ol{margin:0 0 16px;font-size:16px}
-  .info ol{padding-left:22px}
-  .info li{margin-bottom:4px}
-  .info code{font-size:14px;background:var(--bg);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+  .txt{padding:12px 16px;font-size:15px;line-height:1.45;margin-bottom:28px}
+  .txt ol{margin:6px 0 2px;padding-left:20px}
+  .txt li{margin-bottom:4px}
+  .txt code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fill);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
   </style>
-  <section id="v-money" aria-labelledby="t-money" hidden>
-    <div class="hero money">
-      <p class="lbl">Season side pots · separate from points and head-to-head</p>
-      <div class="hl"><span id="moneyAv"></span><h2 id="moneyLead">Loading…</h2></div>
-      <div class="big" id="moneyBig"></div>
-      <p class="msg" id="moneyMsg"></p>
-    </div>
-    <h3 class="sect">Won and lost · tap a team for the breakdown</h3>
-    <ol class="list" id="moneyList"><li class="empty">Loading league finances…</li></ol>
-    <p class="foot" id="moneyNote"></p>
-  </section>
-
-  <section id="v-info" aria-labelledby="t-info" hidden>
-    <div class="info">
-      <section>
-        <h3>Season points race</h3>
-        <p>Every team's regular season Points For from Sleeper, plus whatever they score in each playoff week through Week 18. It counts for everyone, in the bracket or not.</p>
-      </section>
-      <section>
-        <h3>Hue Bowl</h3>
-        <p>The four teams that missed the playoffs start over at 0 in Week 15. Most points from Weeks 15 through 18 wins. Those points still count in the season race too.</p>
-      </section>
-      <section>
-        <h3>Put it on your home screen</h3>
-        <p>It opens full screen like an app.</p>
-        <ol>
-          <li><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.</li>
-          <li><b>Android:</b> open it in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</li>
-        </ol>
-      </section>
-      <section>
-        <h3>Money</h3>
-        <p>What each team has won or lost in the league's side pots this season, kept separate from points and head-to-head results. It comes from the league's finances sheet and updates whenever that sheet is updated.</p>
-      </section>
-      <section>
-        <h3>Where the scores come from</h3>
-        <p>Live from Sleeper's public data every time you open the app or tap refresh. While a week is being played it refreshes itself every minute. To view another league, add <code>?league=</code> and its Sleeper league ID to the address.</p>
-      </section>
-    </div>
+  <section id="v-info" aria-labelledby="bigT" hidden>
+    <h2 class="lh">Season points race</h2>
+    <div class="card txt"><p>Every team's regular season Points For from Sleeper, plus whatever they score in each playoff week through Week 18. It counts for everyone, in the bracket or not.</p></div>
+    <h2 class="lh">Hue Bowl</h2>
+    <div class="card txt"><p>The four teams that missed the playoffs start over at 0 in Week 15. Most points from Weeks 15 through 18 wins. Those points still count in the season race too.</p></div>
+    <h2 class="lh">Money</h2>
+    <div class="card txt"><p>What each team has won or lost in the league's side pots this season, kept separate from points and head-to-head results. It updates whenever the league's finances sheet does.</p></div>
+    <h2 class="lh">Add to Home Screen</h2>
+    <div class="card txt"><p>It opens full screen, like an app.</p><ol><li><b>iPhone:</b> in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li><b>Android:</b> in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol></div>
+    <h2 class="lh">About the scores</h2>
+    <div class="card txt"><p>Live from Sleeper's public data whenever you open the app or tap refresh, and every minute while a week is being played. To view another league, add <code>?league=</code> and its Sleeper league ID to the address.</p></div>
   </section>
 </main>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--tabh)}
-.tabs a{display:grid;place-items:center;align-content:center;gap:3px;color:var(--mut);text-decoration:none;font-size:12px;font-weight:600}
-.tabs svg{width:24px;height:24px}
-.tabs a[aria-current=page]{color:var(--act)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--chrome);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 var(--sep);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--tabh)}
+.tabs a{display:grid;place-items:center;align-content:center;gap:2px;color:light-dark(#8e8e93,#8d8d93);text-decoration:none;font-size:10px;font-weight:500;letter-spacing:.01em}
+.tabs svg{width:26px;height:26px}
+.tabs a[aria-current=page]{color:var(--blue)}
+.tabs a:active{opacity:.6}
 </style>
 <nav class="tabs" aria-label="Sections">
   <div class="in">
-    <a href="#race" id="t-race"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="8" width="3.5" height="12" rx="1"/><rect x="15.5" y="4" width="3.5" height="16" rx="1"/></svg>Points race</a>
-    <a href="#hue" id="t-hue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>Hue Bowl</a>
-    <a href="#money" id="t-money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>Money</a>
-    <a href="#info" id="t-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>Info</a>
+    <a href="#race" id="t-race"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4.5" height="9" rx="1.4"/><rect x="9.75" y="7" width="4.5" height="14" rx="1.4"/><rect x="16" y="3" width="4.5" height="18" rx="1.4"/></svg>Points race</a>
+    <a href="#hue" id="t-hue"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M7 3h10v1.5h3a1 1 0 0 1 1 1V7a4.5 4.5 0 0 1-4.3 4.5A5 5 0 0 1 13 14.4V17h2.5a1.5 1.5 0 0 1 1.5 1.5V21H7v-2.5A1.5 1.5 0 0 1 8.5 17H11v-2.6a5 5 0 0 1-3.7-2.9A4.5 4.5 0 0 1 3 7V5.5a1 1 0 0 1 1-1h3zm0 3.5H5V7a2.5 2.5 0 0 0 2 2.45zm10 0v2.95A2.5 2.5 0 0 0 19 7v-.5z"/></svg>Hue Bowl</a>
+    <a href="#money" id="t-money"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M2.5 6.5A1.5 1.5 0 0 1 4 5h16a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5zM12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/></svg>Money</a>
+    <a href="#info" id="t-info"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM10.8 10.4h2.4v6.8h-2.4zM12 6.4a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9z"/></svg>Info</a>
   </div>
 </nav>
 
@@ -207,22 +204,25 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt = v => v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  const chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  const chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
   const open = new Set();
-  let lastLoad = 0, liveWeek = false, loading = false;
+  let lastLoad = 0, liveWeek = false, loading = false, subText = "";
 
-  // ----- tabs -----
-  const views = ["race", "hue", "money", "info"];
+  // ----- tabs and the iOS-style collapsing title -----
+  const views = {race: "Points race", hue: "Hue Bowl", money: "Money", info: "Info"};
   function route() {
-    const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "race";
-    views.forEach(n => {
+    const v = location.hash.slice(1) in views ? location.hash.slice(1) : "race";
+    Object.keys(views).forEach(n => {
       $("v-" + n).hidden = n !== v;
       if (n === v) $("t-" + n).setAttribute("aria-current", "page"); else $("t-" + n).removeAttribute("aria-current");
     });
+    $("bigT").textContent = $("navT").textContent = views[v];
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
   route();
+  const titleWatch = new IntersectionObserver(([e]) => $("nav").classList.toggle("solid", !e.isIntersecting), {rootMargin: "-60px 0px 0px 0px"});
+  titleWatch.observe($("bigT"));
 
   // ----- expandable rows -----
   function onRowClick(e) {
@@ -233,8 +233,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
     det.hidden = !on;
     on ? open.add(k) : open.delete(k);
   }
-  $("raceList").addEventListener("click", onRowClick);
-  $("hueList").addEventListener("click", onRowClick);
+  ["raceList", "hueList", "moneyList"].forEach(id => $(id).addEventListener("click", onRowClick));
 
   // ----- team icons -----
   // A custom league team icon (metadata.avatar) wins over the manager's Sleeper avatar.
@@ -244,49 +243,51 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
     const id = String(u.avatar || "").replace(/[^a-zA-Z0-9]/g, "");
     return id ? `https://sleepercdn.com/avatars/thumbs/${id}` : "";
   };
-  const avColors = ["#1d7a47", "#2563eb", "#9333ea", "#db2777", "#ea580c", "#0891b2", "#65a30d", "#b45309"];
-  function av(name, url) {
+  const avColors = ["#ff9500", "#34c759", "#007aff", "#af52de", "#ff2d55", "#5856d6", "#00c7be", "#a2845e"];
+  function av(name, url, id) {
     let h = 0;
     for (const c of norm(name)) h = (h * 31 + c.codePointAt(0)) >>> 0;
     const initial = (name.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
-    return `<span class="av" style="--avc:${avColors[h % avColors.length]}" data-i="${esc(initial)}">` +
+    return `<span class="av"${id ? ` id="${id}"` : ""} style="--avc:${avColors[h % avColors.length]}" data-i="${esc(initial)}">` +
       (url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : "") + `</span>`;
   }
   // Show the image once it loads; fall back to the colored initial if it fails.
   document.addEventListener("load", e => { if (e.target.matches?.(".av img")) e.target.parentNode.classList.add("ok"); }, true);
   document.addEventListener("error", e => { if (e.target.matches?.(".av img")) e.target.remove(); }, true);
+  const setAv = (id, html) => { $(id).outerHTML = html || `<span id="${id}"></span>`; };
 
-  function row(k, rk, name, url, total, sub, pct, lead, details) {
+  // One standings row: rank, icon, name with bar, value, and the tap-to-open details.
+  function row(k, rk, name, url, val, valCls, sub, barHtml, lead, details) {
     const isOpen = open.has(k);
-    return `<li class="${lead ? "lead-row" : ""}">` +
+    return `<li class="${lead ? "lead" : ""}">` +
       `<button class="row" type="button" data-k="${k}" aria-expanded="${isOpen}">` +
-      `<span class="rk${lead ? " lead" : ""}">${rk}</span>${av(name, url)}` +
-      `<span class="who"><span class="nm">${esc(name)}</span><span class="trk"><span class="bar" style="width:${pct.toFixed(1)}%"></span></span></span>` +
-      `<span class="pts"><b>${fmt(total)}</b><small>${sub}</small></span>${chev}</button>` +
-      `<div class="det"${isOpen ? "" : " hidden"}>` +
-      details.map(([l, v]) => `<div><span>${l}</span><b class="${v == null ? "nil" : ""}">${v == null ? "—" : fmt(v)}</b></div>`).join("") +
-      `</div></li>`;
+      `<span class="rk">${rk}</span>${av(name, url)}` +
+      `<span class="mid"><span class="nm">${esc(name)}</span>${barHtml}</span>` +
+      `<span class="val"><b class="${valCls}">${val}</b><small>${sub}</small></span>${chev}</button>` +
+      `<ul class="det"${isOpen ? "" : " hidden"}>` +
+      details.map(([l, v, c]) => `<li><span>${esc(l)}</span><b class="${c || ""}">${v}</b></li>`).join("") +
+      `</ul></li>`;
   }
+  const bar = (pct, cls) => `<span class="trk"><span class="bar ${cls || ""}" style="width:${Math.max(0, pct).toFixed(1)}%"></span></span>`;
 
   // ----- money (finances.csv in this repo) -----
   // Layout: team name first; each "... Total" column is a dollar line item, and the column before it is its count;
   // an untitled last column is each team's net. Whether a line item is won or paid is worked out from the net.
   let fin = null, finErr = "", iconByName = {};
-  $("moneyList").addEventListener("click", onRowClick);
 
   function parseCSV(text) {
-    const rows = []; let row = [], f = "", q = false;
+    const rows = []; let r = [], f = "", q = false;
     text = text.replace(/^﻿/, "");
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
       if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
       else if (c === '"') q = true;
-      else if (c === ",") { row.push(f); f = ""; }
-      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+      else if (c === ",") { r.push(f); f = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; r.push(f); rows.push(r); r = []; f = ""; }
       else f += c;
     }
-    if (f !== "" || row.length) { row.push(f); rows.push(row); }
-    return rows.filter(r => r.some(x => x.trim() !== ""));
+    if (f !== "" || r.length) { r.push(f); rows.push(r); }
+    return rows.filter(x => x.some(y => y.trim() !== ""));
   }
   const dollars = s => {
     s = String(s || "").trim();
@@ -299,7 +300,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
     const H = head.map(h => h.trim());
     const totals = H.map((h, i) => (i > 0 && /total/i.test(h) ? i : -1)).filter(i => i > 0);
     if (!totals.length) throw new Error("No “Total” columns found in finances.csv");
-    let netCol = H.length > 1 && H[H.length - 1] === "" ? H.length - 1 : H.findIndex((h, i) => i > 0 && /^(net|balance|won\/lost|\+\/-)$/i.test(h));
+    const netCol = H.length > 1 && H[H.length - 1] === "" ? H.length - 1 : H.findIndex((h, i) => i > 0 && /^(net|balance|won\/lost|\+\/-)$/i.test(h));
     const items = totals.map(i => {
       const c = i - 1 > 0 && !/total/i.test(H[i - 1]) && !totals.includes(i - 1) ? i - 1 : -1;
       return {col: i, countCol: c, label: c > 0 ? H[c] : H[i].replace(/\s*total\s*/i, "").trim() || H[i]};
@@ -344,26 +345,22 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
     const winners = rows.filter(r => Math.abs(r.net - top) < 0.005), losers = rows.filter(r => Math.abs(r.net - bot) < 0.005);
     const icon = n => iconByName[norm(n)] || "";
 
-    $("moneyLead").textContent = top > 0.004 ? joinNames(winners.map(r => r.name)) : "Nobody's up yet";
-    const lav = top > 0.004 && winners.length === 1 ? av(winners[0].name, icon(winners[0].name)).replace('<span class="av"', '<span id="moneyAv" class="av"') : '<span id="moneyAv"></span>';
-    $("moneyAv").outerHTML = lav;
-    $("moneyBig").innerHTML = top > 0.004 ? `<b>${signedUsd(top)}</b><span>${winners.length > 1 ? "each, the most so far" : "the most so far"}</span>` : "";
-    $("moneyMsg").textContent = bot < -0.004 ? `${joinNames(losers.map(r => r.name))} ${losers.length > 1 ? "are" : "is"} down ${usd(bot)}${losers.length > 1 ? " each" : ""}.` : "";
+    const up = top > 0.004;
+    $("moneyLead").textContent = up ? joinNames(winners.map(r => r.name)) : "Nobody's up yet";
+    setAv("moneyAv", up && winners.length === 1 ? av(winners[0].name, icon(winners[0].name), "moneyAv") : "");
+    $("moneyNumWrap").hidden = !up;
+    $("moneyNum").textContent = up ? signedUsd(top) + (winners.length > 1 ? " each" : "") : "";
+    $("moneyCap").textContent = bot < -0.004 ? `${joinNames(losers.map(r => r.name))} ${losers.length > 1 ? "are" : "is"} down the most, ${usd(bot)}${losers.length > 1 ? " each" : ""}.` : "";
 
     $("moneyList").innerHTML = rows.map(r => {
-      const k = "m" + norm(r.name), isOpen = open.has(k), lead = r.rk === 1 && r.net > 0.004;
       const cls = r.net > 0.004 ? "pos" : r.net < -0.004 ? "neg" : "";
-      return `<li class="${lead ? "lead-row" : ""}"><button class="row" type="button" data-k="${k}" aria-expanded="${isOpen}">` +
-        `<span class="rk${lead ? " lead" : ""}">${r.rk}</span>${av(r.name, icon(r.name))}` +
-        `<span class="who"><span class="nm">${esc(r.name)}</span><span class="dv"><span class="${r.net >= 0 ? "up" : "dn"}" style="width:${(Math.abs(r.net) / maxAbs * 50).toFixed(1)}%"></span></span></span>` +
-        `<span class="pts"><b class="${cls}">${signedUsd(r.net)}</b><small>${cls === "pos" ? "won" : cls === "neg" ? "lost" : "even"}</small></span>${chev}</button>` +
-        `<div class="det"${isOpen ? "" : " hidden"}>` +
-        fin.items.map((it, j) => {
-          const v = r.signed[j], c = Math.abs(v) < 0.005 ? "nil" : v > 0 ? "pos" : "neg";
-          return `<div><span>${esc(it.label)}${r.counts[j] ? " · " + esc(r.counts[j]) : ""}</span><b class="${c}">${signedUsd(v)}</b></div>`;
-        }).join("") + `</div></li>`;
+      const dv = `<span class="dv"><span class="${r.net >= 0 ? "up" : "dn"}" style="width:${(Math.abs(r.net) / maxAbs * 50).toFixed(1)}%"></span></span>`;
+      return row("m" + norm(r.name), r.rk, r.name, icon(r.name), signedUsd(r.net), cls, cls === "pos" ? "won" : cls === "neg" ? "lost" : "even", dv,
+        r.rk === 1 && up, fin.items.map((it, j) => {
+          const v = r.signed[j];
+          return [it.label + (r.counts[j] ? " · " + r.counts[j] : ""), signedUsd(v), Math.abs(v) < 0.005 ? "nil" : v > 0 ? "pos" : "neg"];
+        }));
     }).join("");
-    $("moneyNote").textContent = "Green is money won, red is money paid in. Tap a team to see each pot.";
   }
 
   async function loadFinances() {
@@ -378,7 +375,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
     renderMoney();
   }
 
-  // ----- data -----
+  // ----- Sleeper data -----
   const get = async p => {
     const r = await fetch("https://api.sleeper.app/v1/" + p);
     if (!r.ok) throw new Error("Sleeper answered " + r.status);
@@ -401,7 +398,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
       let current = LAST_WEEK;
       if (inSeason) current = Number(state.week) || LAST_WEEK;
       if (sameSeason && state.season_type === "pre") current = 0;
-      const weekLabel = w => `Week ${w}${inSeason && w === current ? " · now" : ""}`;
+      const weekLabel = w => `Week ${w}${inSeason && w === current ? " (this week)" : ""}`;
 
       const weeks = [];
       for (let w = po; w <= LAST_WEEK; w++) weeks.push(w);
@@ -415,6 +412,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
         const m = byWeek[w].find(x => x.roster_id === rid);
         return m ? Number(m.custom_points ?? m.points ?? 0) : null;
       };
+      const pt = v => (v == null ? "—" : fmt(v));
 
       const names = {}, handles = {}, icons = {};
       users.forEach(u => {
@@ -432,16 +430,18 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
       const max = teams[0].tot;
       teams.forEach(t => { t.rk = 1 + teams.filter(o => o.tot > t.tot).length; t.gap = max - t.tot; });
 
-      $("lgName").textContent = league.name || "League points race";
       document.title = `${league.name || "League"} points race`;
-      $("raceLbl").textContent = `${league.season} season total points`;
+      subText = `${league.name || "League"}${inSeason ? " · Week " + current : ""}`;
+      $("raceLbl").textContent = `${league.season} season leader`;
       $("raceLead").textContent = teams[0].n;
-      $("raceAv").outerHTML = av(teams[0].n, teams[0].a).replace('<span class="av"', '<span id="raceAv" class="av"');
-      $("raceBig").innerHTML = `<b>${fmt(max)}</b>` + (teams.length > 1
-        ? `<span>${teams[0].tot === teams[1].tot ? "tied with " + esc(teams[1].n) : "leads " + esc(teams[1].n) + " by " + fmt(teams[0].tot - teams[1].tot)}</span>` : "");
-      $("raceList").innerHTML = teams.map(t => row("r" + t.rid, t.rk, t.n, t.a, t.tot,
-        t.gap > 0 ? "−" + fmt(t.gap) : "Leader", max > 0 ? t.tot / max * 100 : 0, t.rk === 1,
-        [["Regular season", t.pf], ...weeks.map((w, i) => [weekLabel(w), t.wk[i]])])).join("");
+      setAv("raceAv", av(teams[0].n, teams[0].a, "raceAv"));
+      $("raceNumWrap").hidden = false;
+      $("raceNum").textContent = fmt(max);
+      $("raceCap").textContent = teams.length > 1
+        ? (teams[0].tot === teams[1].tot ? `Tied with ${teams[1].n}.` : `Leads ${teams[1].n} by ${fmt(teams[0].tot - teams[1].tot)}.`) : "";
+      $("raceList").innerHTML = teams.map(t => row("r" + t.rid, t.rk, t.n, t.a, fmt(t.tot), "",
+        t.gap > 0 ? "−" + fmt(t.gap) : "Leader", bar(max > 0 ? t.tot / max * 100 : 0), t.rk === 1,
+        [["Regular season", fmt(t.pf)], ...weeks.map((w, i) => [weekLabel(w), pt(t.wk[i]), t.wk[i] == null ? "nil" : ""])])).join("");
 
       // Hue Bowl
       const hue = teams.filter(t => hueKeys.has(norm(t.n)) || hueKeys.has(norm(t.h))).map(t => {
@@ -450,21 +450,27 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
       }).sort((a, b) => b.ht - a.ht);
       const hmax = hue.length ? hue[0].ht : 0;
       hue.forEach(t => { t.rk = 1 + hue.filter(o => o.ht > t.ht).length; t.gap = hmax - t.ht; });
+      const started = hmax > 0;
+      const tied = hue.length > 1 && hue[0].ht === hue[1].ht;
 
-      let msg = "";
-      if (!hue.length) msg = "None of the Hue Bowl teams were found in this league.";
-      else if (current < HUE_WEEKS[0]) msg = `Kicks off in Week ${HUE_WEEKS[0]}. All ${hue.length} teams start at 0.`;
-      else if (hmax === 0) msg = `Week ${HUE_WEEKS[0]} is up next. Everyone starts at 0.`;
-      else if (hue.length > 1 && hue[0].ht === hue[1].ht) msg = `Tied at the top with ${fmt(hmax)}.`;
-      else msg = hue.length > 1 ? `${hue[0].n} leads by ${fmt(hue[0].ht - hue[1].ht)}.` : `${hue[0].n} has ${fmt(hmax)}.`;
-      $("hueMsg").textContent = msg;
-      $("hueList").innerHTML = hue.length ? hue.map(t => row("h" + t.rid, t.rk, t.n, t.a, t.ht,
-        hmax === 0 ? "" : t.gap > 0 ? "−" + fmt(t.gap) : "Leader", hmax > 0 ? t.ht / hmax * 100 : 0, hmax > 0 && t.rk === 1,
-        HUE_WEEKS.map((w, i) => [weekLabel(w), t.hw[i]]))).join("")
+      let lead = "", cap = "";
+      if (!hue.length) { lead = "No teams found"; cap = "None of the Hue Bowl teams were found in this league."; }
+      else if (current < HUE_WEEKS[0]) { lead = `Kicks off Week ${HUE_WEEKS[0]}`; cap = `All ${hue.length} teams start at 0.`; }
+      else if (!started) { lead = `Week ${HUE_WEEKS[0]} is up next`; cap = "Everyone starts at 0."; }
+      else if (tied) { lead = joinNames(hue.filter(t => t.ht === hmax).map(t => t.n)); cap = "Tied at the top."; }
+      else { lead = hue[0].n; cap = hue.length > 1 ? `Leads ${hue[1].n} by ${fmt(hue[0].ht - hue[1].ht)}.` : ""; }
+      $("hueLead").textContent = lead;
+      setAv("hueAv", started && !tied ? av(hue[0].n, hue[0].a, "hueAv") : "");
+      $("hueNumWrap").hidden = !started;
+      $("hueNum").textContent = started ? fmt(hmax) : "";
+      $("hueCap").textContent = cap;
+      $("hueList").innerHTML = hue.length ? hue.map(t => row("h" + t.rid, t.rk, t.n, t.a, fmt(t.ht), "",
+        !started ? "" : t.gap > 0 ? "−" + fmt(t.gap) : "Leader", bar(started ? t.ht / hmax * 100 : 0, "orange"), started && t.rk === 1,
+        HUE_WEEKS.map((w, i) => [weekLabel(w), pt(t.hw[i]), t.hw[i] == null ? "nil" : ""]))).join("")
         : `<li class="empty">No Hue Bowl teams found.</li>`;
       $("hueNote").textContent = hue.length && hue.length < 4
         ? `Only ${hue.length} of the 4 Hue Bowl teams were found on Sleeper. A team may have changed its name.`
-        : "A dash means Sleeper has no score for that team that week yet.";
+        : "Everyone starts at 0 in Week 15. Most points through Week 18 wins. A dash means Sleeper has no score for that week yet.";
 
       iconByName = {};
       teams.forEach(t => { iconByName[norm(t.n)] = t.a; if (t.h && !iconByName[norm(t.h)]) iconByName[norm(t.h)] = t.a; });
@@ -472,11 +478,11 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 
       liveWeek = inSeason && current >= Math.min(po, HUE_WEEKS[0]) && current <= LAST_WEEK;
       lastLoad = Date.now();
-      $("stamp").textContent = (inSeason ? `Week ${current} · ` : "") + "Updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+      $("sub").textContent = `${subText} · Updated ${new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}`;
     } catch (e) {
-      $("stamp").textContent = "Couldn't reach Sleeper. Tap refresh to try again.";
+      $("sub").textContent = "Couldn't reach Sleeper. Tap refresh to try again.";
       if (!lastLoad) {
-        $("raceLead").textContent = "No scores yet";
+        $("raceLead").textContent = $("hueLead").textContent = "No scores yet";
         $("raceList").innerHTML = $("hueList").innerHTML = `<li class="empty">Couldn't load scores from Sleeper. ${esc(e.message)}</li>`;
       }
     } finally {
