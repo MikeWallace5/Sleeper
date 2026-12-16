@@ -17,6 +17,13 @@ h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;l
 .band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
 .scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:14px;font-weight:600}
+th:nth-child(2),td:nth-child(2){text-align:left}
+th:first-child,td:first-child{text-align:center;width:3em}
+td:nth-child(3){font-weight:700}
+th .live{color:#d9480f;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -66,17 +73,40 @@ button:disabled{opacity:.6;cursor:default}
 </header>
 
 <style>
+.hue{background:#ffd23f;color:#1d1a05}
+.hue .wrap{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.hue .wrap{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start}}
+.hue h2{font-size:clamp(32px,4.4vw,48px)}
+.hue .sub{margin:10px 0 0;max-width:34em;color:#3d3510}
+.hue .find2{font:700 clamp(20px,2.4vw,26px)/1.2 "Barlow Condensed","Arial Narrow",sans-serif;margin:16px 0 0;color:#0f4d2c;min-height:1.2em}
+.hue table{min-width:560px}
+.hue th,.hue td{border-bottom-color:rgba(29,26,5,.2)}
+.hue th{color:#3d3510}
+.hue tbody tr:nth-child(odd){background:rgba(255,255,255,.4)}
+.hue td.nil{color:#6b5f1e}
+.hue tbody tr.top td:nth-child(2){font-weight:700}
+.hue .note{font-size:14px;color:#3d3510;margin:12px 0 0}
+</style>
+<section class="band hue" id="hue-bowl">
+  <div class="wrap">
+    <div>
+      <h2>Hue Bowl Standings</h2>
+      <p class="sub">The four teams that missed the playoffs start over at 0 in Week 15. Most points from Weeks 15 through 18 wins the Hue Bowl. These points still count toward the season race above too.</p>
+      <p class="find2" id="hueFind"></p>
+    </div>
+    <div>
+      <div class="scroll"><table id="hueTbl"><thead></thead><tbody><tr><td colspan="8">Loading live scores from Sleeper…</td></tr></tbody></table></div>
+      <p class="note" id="hueNote"></p>
+    </div>
+  </div>
+</section>
+
+<style>
 .wk h2{font-size:clamp(28px,3.6vw,40px)}
 .wk p{color:var(--mut);margin:8px 0 22px;max-width:46em}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-size:14px;font-weight:600;color:var(--mut)}
-th:nth-child(2),td:nth-child(2){text-align:left}
-th:first-child,td:first-child{text-align:center;width:3em}
-td:nth-child(3){font-weight:700}
-tbody tr:nth-child(odd){background:var(--row)}
-td.nil{color:var(--mut)}
-th .live{color:#d9480f;font-weight:600}
+.wk th{color:var(--mut)}
+.wk tbody tr:nth-child(odd){background:var(--row)}
+.wk td.nil{color:var(--mut)}
 .note{font-size:14px;color:var(--mut);margin-top:18px}
 </style>
 <section class="band wk">
@@ -93,6 +123,12 @@ th .live{color:#d9480f;font-weight:600}
   const DEFAULT_LEAGUE = "1372623095411544064";
   const LAST_WEEK = 18;
   const leagueId = (new URLSearchParams(location.search).get("league") || DEFAULT_LEAGUE).replace(/\D/g, "");
+
+  // Hue Bowl teams, matched by Sleeper team name or username (case, spaces and symbols ignored)
+  const HUE_TEAMS = ["jdfalvey", "Josh/Brandon/Woody", "JoshWaltman", "reptheland247", "#BeatShawn", "TimStiggs32"];
+  const HUE_WEEKS = [15, 16, 17, 18];
+  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const hueKeys = new Set(HUE_TEAMS.map(norm));
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -120,21 +156,24 @@ th .live{color:#d9480f;font-weight:600}
       if (sameSeason && state.season_type === "pre") current = 0;
       const weeks = [];
       for (let w = po; w <= LAST_WEEK; w++) weeks.push(w);
-      const scored = weeks.filter(w => w <= current);
-      const matchups = await Promise.all(scored.map(w => get(`league/${leagueId}/matchups/${w}`)));
+      const fetchWeeks = [];
+      for (let w = Math.min(po, HUE_WEEKS[0]); w <= LAST_WEEK; w++) if (w <= current) fetchWeeks.push(w);
+      const results = await Promise.all(fetchWeeks.map(w => get(`league/${leagueId}/matchups/${w}`)));
+      const byWeek = {};
+      fetchWeeks.forEach((w, i) => byWeek[w] = results[i] || []);
+      const score = (rid, w) => {
+        if (!byWeek[w]) return null;
+        const m = byWeek[w].find(x => x.roster_id === rid);
+        return m ? Number(m.custom_points ?? m.points ?? 0) : null;
+      };
 
-      const names = {};
-      users.forEach(u => names[u.user_id] = u.metadata?.team_name || u.display_name || "Unknown team");
+      const names = {}, handles = {};
+      users.forEach(u => { names[u.user_id] = u.metadata?.team_name || u.display_name || "Unknown team"; handles[u.user_id] = u.display_name || ""; });
 
       const teams = rosters.map(r => {
         const pf = (Number(r.settings?.fpts) || 0) + (Number(r.settings?.fpts_decimal) || 0) / 100;
-        const wk = weeks.map(w => {
-          const i = scored.indexOf(w);
-          if (i < 0) return null;
-          const m = (matchups[i] || []).find(x => x.roster_id === r.roster_id);
-          return m ? Number(m.custom_points ?? m.points ?? 0) : null;
-        });
-        return {n: names[r.owner_id] || `Team ${r.roster_id}`, pf, wk, tot: pf + wk.reduce((a, v) => a + (v || 0), 0)};
+        const wk = weeks.map(w => score(r.roster_id, w));
+        return {rid: r.roster_id, n: names[r.owner_id] || `Team ${r.roster_id}`, h: handles[r.owner_id] || "", pf, wk, tot: pf + wk.reduce((a, v) => a + (v || 0), 0)};
       }).sort((a, b) => b.tot - a.tot);
 
       const max = teams[0].tot;
@@ -165,9 +204,36 @@ th .live{color:#d9480f;font-weight:600}
         t.wk.map(v => v == null ? `<td class="nil">—</td>` : `<td>${fmt(v)}</td>`).join("") + `</tr>`
       ).join("");
 
+      // Hue Bowl: non-playoff teams, Weeks 15–18 only, starting from 0
+      const hue = teams.filter(t => hueKeys.has(norm(t.n)) || hueKeys.has(norm(t.h))).map(t => {
+        const hw = HUE_WEEKS.map(w => score(t.rid, w));
+        return {n: t.n, hw, ht: hw.reduce((a, v) => a + (v || 0), 0)};
+      }).sort((a, b) => b.ht - a.ht);
+      const hmax = hue.length ? hue[0].ht : 0;
+      hue.forEach(t => { t.rk = 1 + hue.filter(o => o.ht > t.ht).length; t.gap = hmax - t.ht; });
+
+      let hf = "";
+      if (!hue.length) hf = "";
+      else if (current < HUE_WEEKS[0]) hf = `Kicks off in Week ${HUE_WEEKS[0]}. All ${hue.length} teams start at 0.`;
+      else if (hmax === 0) hf = `Week ${HUE_WEEKS[0]} is underway. Everyone's still at 0.`;
+      else if (hue.length > 1 && hue[0].ht === hue[1].ht) hf = `It's tied at the top at ${fmt(hmax)}.`;
+      else hf = hue.length > 1 ? `${hue[0].n} leads by ${fmt(hue[0].ht - hue[1].ht)}` : `${hue[0].n} has ${fmt(hmax)}`;
+      $("hueFind").textContent = hf;
+
+      $("hueTbl").tHead.innerHTML = `<tr><th>Rank</th><th>Team</th><th>Hue Bowl points</th><th>Behind 1st</th>` +
+        HUE_WEEKS.map(w => `<th>Week ${w}${isLive(w) ? ' <span class="live">· live</span>' : ""}</th>`).join("") + `</tr>`;
+      $("hueTbl").tBodies[0].innerHTML = hue.length ? hue.map(t =>
+        `<tr class="${t.rk === 1 && hmax > 0 ? "top" : ""}"><td>${t.rk}</td><td>${esc(t.n)}</td><td>${fmt(t.ht)}</td><td>${t.gap > 0 ? fmt(t.gap) : "—"}</td>` +
+        t.hw.map(v => v == null ? `<td class="nil">—</td>` : `<td>${fmt(v)}</td>`).join("") + `</tr>`
+      ).join("") : `<tr><td colspan="${4 + HUE_WEEKS.length}">None of the Hue Bowl teams were found in this league.</td></tr>`;
+      $("hueNote").textContent = hue.length && hue.length < 4
+        ? `Only ${hue.length} of the 4 Hue Bowl teams were found on Sleeper. A team may have changed its name.`
+        : "A dash means Sleeper has no score for that team that week yet.";
+
       $("stamp").textContent = "Updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
     } catch (e) {
       $("board").innerHTML = `<li class="msg">Couldn't load scores from Sleeper. Try Refresh scores in a minute.</li>`;
+      $("hueTbl").tBodies[0].innerHTML = `<tr><td colspan="${4 + HUE_WEEKS.length}">Couldn't load scores from Sleeper.</td></tr>`;
       $("stamp").textContent = e.message;
     } finally {
       btn.disabled = false;
