@@ -113,6 +113,11 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
 .det b{font-weight:500;font-variant-numeric:tabular-nums}
 .det b.nil{color:var(--label3)}
 .empty{padding:16px;color:var(--label2);font-size:15px}
+.det li.act{padding:0}
+.lineup{width:100%;display:flex;justify-content:space-between;align-items:center;padding:11px 16px 11px 96px;color:var(--blue);font-size:15px;text-align:left;min-height:44px}
+.lineup:active{background:var(--press)}
+.lineup svg{width:12px;height:12px;color:var(--label3)}
+@media(max-width:360px){.lineup{padding-left:16px}}
 @media(max-width:360px){.row{grid-template-columns:18px 34px minmax(0,1fr) auto 12px;gap:0 10px}.av{width:34px;height:34px}.det li{padding-left:16px}.list{--inset:16px}}
 </style>
 <main>
@@ -170,6 +175,8 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
     <div class="card txt"><p>The four teams that missed the playoffs start over at 0 in Week 15. Most points from Weeks 15 through 18 wins. Those points still count in the season race too.</p></div>
     <h2 class="lh">Money</h2>
     <div class="card txt"><p>What each team has won or lost in the league's side pots this season, kept separate from points and head-to-head results. It updates whenever the league's finances sheet does.</p></div>
+    <h2 class="lh">Starting lineups</h2>
+    <div class="card txt"><p>Tap any team in the standings, then <b>Starting lineup</b> to see who they started and what each player scored. Use the arrows to flip through earlier weeks.</p></div>
     <h2 class="lh">Add to Home Screen</h2>
     <div class="card txt"><p>It opens full screen, like an app.</p><ol><li><b>iPhone:</b> in Safari, tap Share, then <b>Add to Home Screen</b>.</li><li><b>Android:</b> in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol></div>
     <h2 class="lh">About the scores</h2>
@@ -185,6 +192,55 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
 .tabs a[aria-current=page]{color:var(--blue)}
 .tabs a:active{opacity:.6}
 </style>
+<style>
+.sheet-bg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.sheet-bg.open{opacity:1;visibility:visible;transition:opacity .3s}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:680px;margin:0 auto;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);display:flex;flex-direction:column;background:var(--bg);border-radius:12px 12px 0 0;box-shadow:0 -4px 30px rgba(0,0,0,.18);transform:translateY(105%);visibility:hidden;transition:transform .38s cubic-bezier(.32,.72,0,1),visibility 0s .38s}
+.sheet.open{transform:none;visibility:visible;transition:transform .38s cubic-bezier(.32,.72,0,1)}
+.sheet.drag{transition:none}
+.sh-top{touch-action:none;flex:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--label3);margin:6px auto 0}
+.sh-head{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;padding:4px 8px 0}
+.sh-t{text-align:center}
+.sh-t h2{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-t p{font-size:13px;color:var(--label2);margin-top:1px}
+.sh-done{grid-column:3;color:var(--blue);font-weight:600;font-size:17px;min-height:44px;padding:0 8px;justify-self:end}
+.sh-done:active{opacity:.4}
+.sh-week{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px 12px}
+.sh-week span{min-width:120px;text-align:center;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.sh-week button{width:44px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--fill);color:var(--blue)}
+.sh-week button:disabled{color:var(--label3)}
+.sh-week button svg{width:14px;height:14px}
+.sh-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 20px)}
+.lu{list-style:none;margin:0;padding:0;overflow:hidden}
+.lu li{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 16px 9px 12px;min-height:56px}
+.lu li+li::before{content:"";position:absolute;top:0;right:0;left:72px;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
+.slot{justify-self:center;min-width:44px;padding:4px 6px;border-radius:7px;text-align:center;font:700 12px/1 var(--round);letter-spacing:.02em;color:var(--sc,var(--label2));background:color-mix(in srgb,var(--sc,#8e8e93) 16%,transparent)}
+.pl{display:grid;gap:2px}
+.pl b{font-weight:400;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl small{font-size:13px;color:var(--label2)}
+.lu .pp{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+.lu .pp.nil,.pl b.nil{color:var(--label3)}
+.lu li.tot{min-height:48px}
+.lu li.tot .pl b{font-weight:600}
+</style>
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" aria-hidden="true">
+  <div class="sh-top" id="shTop">
+    <div class="grab"></div>
+    <div class="sh-head">
+      <div class="sh-t" style="grid-column:2"><h2 id="shT">Starting lineup</h2><p>Starting lineup</p></div>
+      <button class="sh-done" id="shDone" type="button">Done</button>
+    </div>
+    <div class="sh-week">
+      <button id="shPrev" type="button" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span id="shW" aria-live="polite">Week</span>
+      <button id="shNext" type="button" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <div class="sh-body" id="shBody"></div>
+</div>
+
 <nav class="tabs" aria-label="Sections">
   <div class="in">
     <a href="#race" id="t-race"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4.5" height="9" rx="1.4"/><rect x="9.75" y="7" width="4.5" height="14" rx="1.4"/><rect x="16" y="3" width="4.5" height="18" rx="1.4"/></svg>Points race</a>
@@ -231,6 +287,8 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
 
   // ----- expandable rows -----
   function onRowClick(e) {
+    const lu = e.target.closest(".lineup");
+    if (lu) { openLineup(Number(lu.dataset.rid), lu); return; }
     const b = e.target.closest(".row");
     if (!b) return;
     const k = b.dataset.k, det = b.nextElementSibling, on = b.getAttribute("aria-expanded") !== "true";
@@ -262,7 +320,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
   const setAv = (id, html) => { $(id).outerHTML = html || `<span id="${id}"></span>`; };
 
   // One standings row: rank, icon, name with bar, value, and the tap-to-open details.
-  function row(k, rk, name, url, val, valCls, sub, barHtml, lead, details) {
+  function row(k, rk, name, url, val, valCls, sub, barHtml, lead, details, rid) {
     const isOpen = open.has(k);
     return `<li class="${lead ? "lead" : ""}">` +
       `<button class="row" type="button" data-k="${k}" aria-expanded="${isOpen}">` +
@@ -270,10 +328,116 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
       `<span class="mid"><span class="nm">${esc(name)}</span>${barHtml}</span>` +
       `<span class="val"><b class="${valCls}">${val}</b><small>${sub}</small></span>${chev}</button>` +
       `<ul class="det"${isOpen ? "" : " hidden"}>` +
+      (rid != null ? `<li class="act"><button class="lineup" type="button" data-rid="${rid}">Starting lineup<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></li>` : "") +
       details.map(([l, v, c]) => `<li><span>${esc(l)}</span><b class="${c || ""}">${v}</b></li>`).join("") +
       `</ul></li>`;
   }
   const bar = (pct, cls) => `<span class="trk"><span class="bar ${cls || ""}" style="width:${Math.max(0, pct).toFixed(1)}%"></span></span>`;
+
+  // ----- starting lineup sheet -----
+  // Starters come from each week's Sleeper matchup; names come from players.json, which a daily GitHub Action keeps current.
+  const mCache = {};               // week -> matchups for that week
+  let rosterSlots = [], curWeek = LAST_WEEK, teamById = {}, players = null, playersTried = false;
+  let sh = {rid: null, week: 1, back: null};
+  const SLOT = {FLEX: "FLEX", SUPER_FLEX: "SFLX", REC_FLEX: "W/T", WRRB_FLEX: "W/R", WRRB_WRT: "W/R/T", IDP_FLEX: "IDP", DEF: "D/ST"};
+  const POS_COLOR = {QB: "#ff2d55", RB: "#30b04f", WR: "#0a84ff", TE: "#ff9500", K: "#af52de", DEF: "#a2845e"};
+
+  async function weekMatchups(w) {
+    if (!mCache[w]) mCache[w] = get(`league/${leagueId}/matchups/${w}`).catch(e => { delete mCache[w]; throw e; });
+    return mCache[w];
+  }
+  async function loadPlayers() {
+    if (players || playersTried) return players;
+    playersTried = true;
+    try {
+      const r = await fetch("players.json", {cache: "no-cache"});
+      if (r.ok) players = await r.json();
+    } catch (e) { /* names fall back to "Player #id" */ }
+    return players;
+  }
+  function playerInfo(id) {
+    if (!id || id === "0") return null;
+    const p = players && players[id];
+    if (p) return {name: p[0], pos: p[1], team: p[2]};
+    if (/^[A-Z]{2,3}$/.test(id)) return {name: id + " defense", pos: "DEF", team: id};
+    return {name: "Player #" + id, pos: "", team: ""};
+  }
+
+  async function renderLineup() {
+    const t = teamById[sh.rid] || {n: "Team"};
+    $("shT").textContent = t.n;
+    $("shW").textContent = `Week ${sh.week}${sh.week === curWeek ? " · now" : ""}`;
+    $("shPrev").disabled = sh.week <= 1;
+    $("shNext").disabled = sh.week >= curWeek;
+    const want = `${sh.rid}:${sh.week}`;
+    $("shBody").innerHTML = `<div class="card"><p class="empty">Loading lineup…</p></div>`;
+    try {
+      const [ms] = await Promise.all([weekMatchups(sh.week), loadPlayers()]);
+      if (want !== `${sh.rid}:${sh.week}`) return; // user moved on while this loaded
+      const m = (ms || []).find(x => x.roster_id === sh.rid);
+      if (!m || !Array.isArray(m.starters) || !m.starters.length) {
+        $("shBody").innerHTML = `<div class="card"><p class="empty">Sleeper has no lineup for ${esc(t.n)} in Week ${sh.week}.</p></div>`;
+        return;
+      }
+      const slots = rosterSlots.filter(s => !["BN", "IR", "TAXI"].includes(s));
+      const sp = m.starters_points || [];
+      const rows = m.starters.map((id, i) => {
+        const p = playerInfo(id), slot = slots[i] || (p && p.pos) || "";
+        const label = SLOT[slot] || slot;
+        const color = POS_COLOR[slot] || (p && POS_COLOR[p.pos]) || "#8e8e93";
+        const pts = p ? Number(sp[i] ?? m.players_points?.[id] ?? 0) : null;
+        return `<li><span class="slot" style="--sc:${color}">${esc(label)}</span>` +
+          (p ? `<span class="pl"><b>${esc(p.name)}</b><small>${esc([p.pos, p.team].filter(Boolean).join(" · ") || "—")}</small></span>`
+             : `<span class="pl"><b class="nil">Empty</b><small>No one started here</small></span>`) +
+          `<span class="pp${pts == null ? " nil" : ""}">${pts == null ? "—" : fmt(pts)}</span></li>`;
+      }).join("");
+      const total = Number(m.custom_points ?? m.points ?? sp.reduce((a, v) => a + (Number(v) || 0), 0));
+      $("shBody").innerHTML = `<ul class="card lu">${rows}<li class="tot"><span></span><span class="pl"><b>Total</b></span><span class="pp">${fmt(total)}</span></li></ul>` +
+        (players ? "" : `<p class="lf">Player names appear once the daily player list has been downloaded.</p>`);
+    } catch (e) {
+      if (want === `${sh.rid}:${sh.week}`) $("shBody").innerHTML = `<div class="card"><p class="empty">Couldn't load this lineup from Sleeper. ${esc(e.message)}</p></div>`;
+    }
+  }
+
+  function openLineup(rid, from) {
+    sh = {rid, week: Math.max(1, Math.min(curWeek, LAST_WEEK)), back: from || null};
+    $("sheet").classList.add("open"); $("sheetBg").classList.add("open");
+    $("sheet").setAttribute("aria-hidden", "false");
+    document.documentElement.style.overflow = "hidden";
+    renderLineup();
+    setTimeout(() => $("shDone").focus(), 60);
+  }
+  function closeLineup() {
+    if (!$("sheet").classList.contains("open")) return;
+    $("sheet").classList.remove("open", "drag"); $("sheetBg").classList.remove("open");
+    $("sheet").style.transform = "";
+    $("sheet").setAttribute("aria-hidden", "true");
+    document.documentElement.style.overflow = "";
+    if (sh.back && document.contains(sh.back)) sh.back.focus();
+  }
+  $("shDone").addEventListener("click", closeLineup);
+  $("sheetBg").addEventListener("click", closeLineup);
+  $("shPrev").addEventListener("click", () => { if (sh.week > 1) { sh.week--; renderLineup(); } });
+  $("shNext").addEventListener("click", () => { if (sh.week < curWeek) { sh.week++; renderLineup(); } });
+  document.addEventListener("keydown", e => {
+    if (!$("sheet").classList.contains("open")) return;
+    if (e.key === "Escape") closeLineup();
+    if (e.key === "ArrowLeft") $("shPrev").click();
+    if (e.key === "ArrowRight") $("shNext").click();
+  });
+  // Drag the sheet's top down to close it, like iOS.
+  {
+    let y0 = null, dy = 0;
+    $("shTop").addEventListener("pointerdown", e => { if (e.target.closest("button")) return; y0 = e.clientY; dy = 0; $("sheet").classList.add("drag"); $("shTop").setPointerCapture(e.pointerId); });
+    $("shTop").addEventListener("pointermove", e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); $("sheet").style.transform = `translateY(${dy}px)`; });
+    const end = () => {
+      if (y0 == null) return;
+      y0 = null; $("sheet").classList.remove("drag");
+      if (dy > 110) closeLineup(); else $("sheet").style.transform = "";
+    };
+    $("shTop").addEventListener("pointerup", end);
+    $("shTop").addEventListener("pointercancel", end);
+  }
 
   // ----- money (finances.csv in this repo) -----
   // Layout: team name first; each "... Total" column is a dollar line item, and the column before it is its count;
@@ -411,7 +575,9 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
       for (let w = Math.min(po, HUE_WEEKS[0]); w <= Math.min(LAST_WEEK, current); w++) fetchWeeks.push(w);
       const results = await Promise.all(fetchWeeks.map(w => get(`league/${leagueId}/matchups/${w}`)));
       const byWeek = {};
-      fetchWeeks.forEach((w, i) => byWeek[w] = results[i] || []);
+      fetchWeeks.forEach((w, i) => { byWeek[w] = results[i] || []; mCache[w] = Promise.resolve(byWeek[w]); });
+      rosterSlots = Array.isArray(league.roster_positions) ? league.roster_positions : [];
+      curWeek = Math.max(1, Math.min(current, LAST_WEEK));
       const score = (rid, w) => {
         if (!byWeek[w]) return null;
         const m = byWeek[w].find(x => x.roster_id === rid);
@@ -434,6 +600,8 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
       }).sort((a, b) => b.tot - a.tot);
       const max = teams[0].tot;
       teams.forEach(t => { t.rk = 1 + teams.filter(o => o.tot > t.tot).length; t.gap = max - t.tot; });
+      teamById = {};
+      teams.forEach(t => teamById[t.rid] = {n: t.n, a: t.a});
 
       document.title = `${league.name || "League"} points race`;
       subText = `${league.name || "League"}${inSeason ? " · Week " + current : ""}`;
@@ -446,7 +614,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
         ? (teams[0].tot === teams[1].tot ? `Tied with ${teams[1].n}.` : `Leads ${teams[1].n} by ${fmt(teams[0].tot - teams[1].tot)}.`) : "";
       $("raceList").innerHTML = teams.map(t => row("r" + t.rid, t.rk, t.n, t.a, fmt(t.tot), "",
         t.gap > 0 ? "−" + fmt(t.gap) : "Leader", bar(max > 0 ? t.tot / max * 100 : 0), t.rk === 1,
-        [["Regular season", fmt(t.pf)], ...weeks.map((w, i) => [weekLabel(w), pt(t.wk[i]), t.wk[i] == null ? "nil" : ""])])).join("");
+        [["Regular season", fmt(t.pf)], ...weeks.map((w, i) => [weekLabel(w), pt(t.wk[i]), t.wk[i] == null ? "nil" : ""])], t.rid)).join("");
 
       // Hue Bowl
       const hue = teams.filter(t => hueKeys.has(norm(t.n)) || hueKeys.has(norm(t.h))).map(t => {
@@ -471,7 +639,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
       $("hueCap").textContent = cap;
       $("hueList").innerHTML = hue.length ? hue.map(t => row("h" + t.rid, t.rk, t.n, t.a, fmt(t.ht), "",
         !started ? "" : t.gap > 0 ? "−" + fmt(t.gap) : "Leader", bar(started ? t.ht / hmax * 100 : 0, "orange"), started && t.rk === 1,
-        HUE_WEEKS.map((w, i) => [weekLabel(w), pt(t.hw[i]), t.hw[i] == null ? "nil" : ""]))).join("")
+        HUE_WEEKS.map((w, i) => [weekLabel(w), pt(t.hw[i]), t.hw[i] == null ? "nil" : ""]), t.rid)).join("")
         : `<li class="empty">No Hue Bowl teams found.</li>`;
       $("hueNote").textContent = hue.length && hue.length < 4
         ? `Only ${hue.length} of the 4 Hue Bowl teams were found on Sleeper. A team may have changed its name.`

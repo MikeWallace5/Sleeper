@@ -1,0 +1,35 @@
+name: Update player names
+
+on:
+  schedule:
+    - cron: "17 10 * * *" # once a day, 5:17 AM Eastern (Sleeper asks for at most one download a day)
+  workflow_dispatch: {} # adds a "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-players
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download the player list from Sleeper
+        run: node .github/scripts/update-players.mjs
+      - name: Save players.json if anything changed
+        run: |
+          git add players.json
+          if git diff --cached --quiet; then
+            echo "No changes to players.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update player names from Sleeper"
+          git push
