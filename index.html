@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>League points race</title>
+<meta name="description" content="Live season total points for our Sleeper fantasy football league: regular season Points For plus every playoff week through Week 18.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a12);--ink:light-dark(#0e1a13,#e9f1ec);--mut:light-dark(#52645a,#9db3a6);--line:light-dark(#dfe6e1,#213528);--row:light-dark(#f4f7f4,#10241a);--chalk:#f4f7f2;--flag:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:repeating-linear-gradient(90deg,#0f4d2c 0 96px,#125733 96px 192px);color:var(--chalk)}
+.hero .wrap{display:grid;gap:clamp(24px,4vw,56px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.hero .wrap{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center}}
+.kick{font-size:15px;color:#cfe3d6;margin:0 0 10px}
+.hero h1{font-size:clamp(36px,5.2vw,52px)}
+.find{font:600 clamp(20px,2.4vw,26px)/1.2 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--flag);margin:10px 0 0;min-height:1.2em}
+.lede{font-size:17px;color:#dcebe1;max-width:34em;margin:14px 0 0}
+.figs{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:24px}
+.fig b{display:block;font:700 clamp(28px,3.4vw,38px)/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.fig span{font-size:14px;color:#cfe3d6}
+.fig.lead b{color:var(--flag)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:24px;font-size:14px;color:#cfe3d6}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid rgba(255,255,255,.5);background:transparent;color:var(--chalk);cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}
+button:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+.board{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.board li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;column-gap:10px;row-gap:5px;align-items:baseline}
+.board li.msg{display:block;color:#dcebe1}
+.rk{font:700 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:#cfe3d6}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt{font:700 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-align:right}
+.pt small{font:500 13px Barlow,sans-serif;color:#cfe3d6;margin-left:6px}
+.trk{grid-column:2/4;height:12px;border-radius:2px;background:rgba(0,0,0,.22) repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(255,255,255,.22) calc(10% - 1px) 10%)}
+.bar{height:100%;border-radius:2px;background:var(--chalk)}
+.board li.first .bar{background:var(--flag)}
+.board li.first .rk{color:var(--flag)}
+</style>
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <p class="kick" id="kick">Season total points</p>
+      <h1>Season points race</h1>
+      <p class="find" id="find"></p>
+      <p class="lede">Total points count every week, regular season plus playoffs, so this race runs through Week 18 no matter who is still alive in the bracket.</p>
+      <div class="figs" id="figs"></div>
+      <div class="meta"><button id="refresh" type="button">Refresh scores</button><span id="stamp">Loading live scores from Sleeper…</span></div>
+    </div>
+    <ol class="board" id="board" aria-label="Season total points by team"><li class="msg">Loading live scores from Sleeper…</li></ol>
+  </div>
+</header>
+
+<style>
+.wk h2{font-size:clamp(28px,3.6vw,40px)}
+.wk p{color:var(--mut);margin:8px 0 22px;max-width:46em}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:14px;font-weight:600;color:var(--mut)}
+th:nth-child(2),td:nth-child(2){text-align:left}
+th:first-child,td:first-child{text-align:center;width:3em}
+td:nth-child(3){font-weight:700}
+tbody tr:nth-child(odd){background:var(--row)}
+td.nil{color:var(--mut)}
+th .live{color:#d9480f;font-weight:600}
+.note{font-size:14px;color:var(--mut);margin-top:18px}
+</style>
+<section class="band wk">
+  <div class="wrap">
+    <h2>Week by week</h2>
+    <p>Regular season is each team's Points For from Sleeper's standings. Each playoff week is added as it's played, and the current week updates live while games are on. A dash means Sleeper has no score for that team that week yet.</p>
+    <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <p class="note">Scores load straight from Sleeper's public data each time this page opens. To use a different league, add <code>?league=</code> and its league ID to the address.</p>
+  </div>
+</section>
+
+<script>
+{
+  const DEFAULT_LEAGUE = "1372623095411544064";
+  const LAST_WEEK = 18;
+  const leagueId = (new URLSearchParams(location.search).get("league") || DEFAULT_LEAGUE).replace(/\D/g, "");
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = v => v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const get = async p => {
+    const r = await fetch("https://api.sleeper.app/v1/" + p);
+    if (!r.ok) throw new Error("Sleeper answered " + r.status + " for " + p);
+    return r.json();
+  };
+
+  async function load() {
+    const btn = $("refresh");
+    btn.disabled = true;
+    $("stamp").textContent = "Loading live scores from Sleeper…";
+    try {
+      const [league, users, rosters, state] = await Promise.all([
+        get(`league/${leagueId}`), get(`league/${leagueId}/users`), get(`league/${leagueId}/rosters`), get("state/nfl")
+      ]);
+      if (!league || !Array.isArray(rosters)) throw new Error("No league found with ID " + leagueId);
+
+      const po = Number(league.settings?.playoff_week_start) || 15;
+      const sameSeason = String(state.season) === String(league.season);
+      let current = LAST_WEEK;
+      if (sameSeason && state.season_type === "regular") current = Number(state.week) || LAST_WEEK;
+      if (sameSeason && state.season_type === "pre") current = 0;
+      const weeks = [];
+      for (let w = po; w <= LAST_WEEK; w++) weeks.push(w);
+      const scored = weeks.filter(w => w <= current);
+      const matchups = await Promise.all(scored.map(w => get(`league/${leagueId}/matchups/${w}`)));
+
+      const names = {};
+      users.forEach(u => names[u.user_id] = u.metadata?.team_name || u.display_name || "Unknown team");
+
+      const teams = rosters.map(r => {
+        const pf = (Number(r.settings?.fpts) || 0) + (Number(r.settings?.fpts_decimal) || 0) / 100;
+        const wk = weeks.map(w => {
+          const i = scored.indexOf(w);
+          if (i < 0) return null;
+          const m = (matchups[i] || []).find(x => x.roster_id === r.roster_id);
+          return m ? Number(m.custom_points ?? m.points ?? 0) : null;
+        });
+        return {n: names[r.owner_id] || `Team ${r.roster_id}`, pf, wk, tot: pf + wk.reduce((a, v) => a + (v || 0), 0)};
+      }).sort((a, b) => b.tot - a.tot);
+
+      const max = teams[0].tot;
+      teams.forEach(t => { t.rk = 1 + teams.filter(o => o.tot > t.tot).length; t.gap = max - t.tot; });
+
+      $("kick").textContent = `${league.name} · ${league.season} season total points`;
+      document.title = `${league.name} points race`;
+      $("find").textContent = teams.length > 1 ? `${teams[0].n} leads by ${fmt(teams[0].tot - teams[1].tot)}` : "";
+
+      $("figs").innerHTML = [
+        ["lead", fmt(max), "Leader's total"],
+        ["", teams.length > 1 ? fmt(teams[0].tot - teams[1].tot) : "—", "Lead over 2nd"],
+        ["", fmt(max - teams[teams.length - 1].tot), "1st to last"]
+      ].map(([c, v, l]) => `<div class="fig ${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+
+      $("board").innerHTML = teams.map((t, i) =>
+        `<li class="${i === 0 ? "first" : ""}"><span class="rk">${t.rk}</span><span class="nm">${esc(t.n)}</span>` +
+        `<span class="pt">${fmt(t.tot)}${t.gap > 0 ? `<small>−${fmt(t.gap)}</small>` : ""}</span>` +
+        `<div class="trk"><div class="bar" style="width:${(max > 0 ? t.tot / max * 100 : 0).toFixed(2)}%"></div></div></li>`
+      ).join("");
+
+      const isLive = w => sameSeason && state.season_type === "regular" && w === current;
+      $("tbl").style.minWidth = (420 + weeks.length * 90) + "px";
+      $("tbl").tHead.innerHTML = `<tr><th>Rank</th><th>Team</th><th>Total</th><th>Behind 1st</th><th>Regular season</th>` +
+        weeks.map(w => `<th>Week ${w}${isLive(w) ? ' <span class="live">· live</span>' : ""}</th>`).join("") + `</tr>`;
+      $("tbl").tBodies[0].innerHTML = teams.map(t =>
+        `<tr><td>${t.rk}</td><td>${esc(t.n)}</td><td>${fmt(t.tot)}</td><td>${t.gap > 0 ? fmt(t.gap) : "—"}</td><td>${fmt(t.pf)}</td>` +
+        t.wk.map(v => v == null ? `<td class="nil">—</td>` : `<td>${fmt(v)}</td>`).join("") + `</tr>`
+      ).join("");
+
+      $("stamp").textContent = "Updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+    } catch (e) {
+      $("board").innerHTML = `<li class="msg">Couldn't load scores from Sleeper. Try Refresh scores in a minute.</li>`;
+      $("stamp").textContent = e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  $("refresh").addEventListener("click", load);
+  load();
+}
+</script>
+</body>
+</html>
