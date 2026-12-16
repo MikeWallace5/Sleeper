@@ -64,11 +64,18 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 .sect{font-size:14px;font-weight:600;color:var(--mut);margin:20px 4px 8px}
 .list{list-style:none;margin:0;padding:0;background:var(--card);border-radius:16px;overflow:hidden}
 .list>li+li{border-top:1px solid var(--line)}
-.row{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) auto 18px;gap:12px;align-items:center;padding:14px 14px 14px 12px;min-height:64px;text-align:left}
+.row{width:100%;display:grid;grid-template-columns:22px 40px minmax(0,1fr) auto 18px;gap:10px;align-items:center;padding:12px 14px 12px 12px;min-height:66px;text-align:left}
 .row:active{background:var(--trk)}
-.rk{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 "Barlow Condensed","Arial Narrow",sans-serif;background:var(--trk)}
-.rk.lead{background:var(--flag);color:#1d1a05}
-.who{display:grid;gap:7px}
+.rk{font:700 19px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-align:center;color:var(--mut)}
+.rk.lead{color:light-dark(#a87d00,var(--flag))}
+.av{width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--avc,#1d7a47);color:#fff;font:700 19px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.av::before{content:attr(data-i);grid-area:1/1}
+.av img{grid-area:1/1;width:100%;height:100%;object-fit:cover;display:block}
+.av.ok{background:var(--trk)}
+.av.ok::before{content:none}
+.lead-row .av{box-shadow:0 0 0 2px var(--flag)}
+.hl{display:flex;align-items:center;gap:12px}
+.hl .av{width:56px;height:56px;font-size:26px;flex:none;box-shadow:0 0 0 3px var(--flag)}.who{display:grid;gap:7px}
 .nm{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trk{height:6px;border-radius:3px;background:var(--trk);overflow:hidden}
 .bar{display:block;height:100%;border-radius:3px;background:var(--bar)}
@@ -78,7 +85,8 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 .pts small{font-size:13px;color:var(--mut)}
 .chev{width:18px;height:18px;color:var(--mut);transition:transform .2s}
 .row[aria-expanded=true] .chev{transform:rotate(180deg)}
-.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:0 14px 14px 54px}
+.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:0 14px 14px 94px}
+@media(max-width:380px){.det{padding-left:14px}}
 .det div{background:var(--bg);border-radius:10px;padding:8px 10px}
 .det span{display:block;font-size:12px;color:var(--mut)}
 .det b{font:700 18px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
@@ -90,7 +98,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
   <section id="v-race" aria-labelledby="t-race">
     <div class="hero race">
       <p class="lbl" id="raceLbl">Season total points</p>
-      <h2 id="raceLead">Loading…</h2>
+      <div class="hl"><span id="raceAv"></span><h2 id="raceLead">Loading…</h2></div>
       <div class="big" id="raceBig"></div>
     </div>
     <h3 class="sect">Standings · tap a team for weekly scores</h3>
@@ -203,11 +211,31 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
   $("raceList").addEventListener("click", onRowClick);
   $("hueList").addEventListener("click", onRowClick);
 
-  function row(k, rk, name, total, sub, pct, lead, details) {
+  // ----- team icons -----
+  // A custom league team icon (metadata.avatar) wins over the manager's Sleeper avatar.
+  const avatarUrl = u => {
+    const m = u.metadata?.avatar;
+    if (typeof m === "string" && /^https:\/\/([a-z0-9-]+\.)*sleepercdn\.com\//i.test(m)) return m;
+    const id = String(u.avatar || "").replace(/[^a-zA-Z0-9]/g, "");
+    return id ? `https://sleepercdn.com/avatars/thumbs/${id}` : "";
+  };
+  const avColors = ["#1d7a47", "#2563eb", "#9333ea", "#db2777", "#ea580c", "#0891b2", "#65a30d", "#b45309"];
+  function av(name, url) {
+    let h = 0;
+    for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0;
+    const initial = (name.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
+    return `<span class="av" style="--avc:${avColors[h % avColors.length]}" data-i="${esc(initial)}">` +
+      (url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : "") + `</span>`;
+  }
+  // Show the image once it loads; fall back to the colored initial if it fails.
+  document.addEventListener("load", e => { if (e.target.matches?.(".av img")) e.target.parentNode.classList.add("ok"); }, true);
+  document.addEventListener("error", e => { if (e.target.matches?.(".av img")) e.target.remove(); }, true);
+
+  function row(k, rk, name, url, total, sub, pct, lead, details) {
     const isOpen = open.has(k);
     return `<li class="${lead ? "lead-row" : ""}">` +
       `<button class="row" type="button" data-k="${k}" aria-expanded="${isOpen}">` +
-      `<span class="rk${lead ? " lead" : ""}">${rk}</span>` +
+      `<span class="rk${lead ? " lead" : ""}">${rk}</span>${av(name, url)}` +
       `<span class="who"><span class="nm">${esc(name)}</span><span class="trk"><span class="bar" style="width:${pct.toFixed(1)}%"></span></span></span>` +
       `<span class="pts"><b>${fmt(total)}</b><small>${sub}</small></span>${chev}</button>` +
       `<div class="det"${isOpen ? "" : " hidden"}>` +
@@ -253,14 +281,18 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
         return m ? Number(m.custom_points ?? m.points ?? 0) : null;
       };
 
-      const names = {}, handles = {};
-      users.forEach(u => { names[u.user_id] = u.metadata?.team_name || u.display_name || "Unknown team"; handles[u.user_id] = u.display_name || ""; });
+      const names = {}, handles = {}, icons = {};
+      users.forEach(u => {
+        names[u.user_id] = u.metadata?.team_name || u.display_name || "Unknown team";
+        handles[u.user_id] = u.display_name || "";
+        icons[u.user_id] = avatarUrl(u);
+      });
 
       // season race
       const teams = rosters.map(r => {
         const pf = (Number(r.settings?.fpts) || 0) + (Number(r.settings?.fpts_decimal) || 0) / 100;
         const wk = weeks.map(w => score(r.roster_id, w));
-        return {rid: r.roster_id, n: names[r.owner_id] || `Team ${r.roster_id}`, h: handles[r.owner_id] || "", pf, wk, tot: pf + wk.reduce((a, v) => a + (v || 0), 0)};
+        return {rid: r.roster_id, n: names[r.owner_id] || `Team ${r.roster_id}`, h: handles[r.owner_id] || "", a: icons[r.owner_id] || "", pf, wk, tot: pf + wk.reduce((a, v) => a + (v || 0), 0)};
       }).sort((a, b) => b.tot - a.tot);
       const max = teams[0].tot;
       teams.forEach(t => { t.rk = 1 + teams.filter(o => o.tot > t.tot).length; t.gap = max - t.tot; });
@@ -269,16 +301,17 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
       document.title = `${league.name || "League"} points race`;
       $("raceLbl").textContent = `${league.season} season total points`;
       $("raceLead").textContent = teams[0].n;
+      $("raceAv").outerHTML = av(teams[0].n, teams[0].a).replace('<span class="av"', '<span id="raceAv" class="av"');
       $("raceBig").innerHTML = `<b>${fmt(max)}</b>` + (teams.length > 1
         ? `<span>${teams[0].tot === teams[1].tot ? "tied with " + esc(teams[1].n) : "leads " + esc(teams[1].n) + " by " + fmt(teams[0].tot - teams[1].tot)}</span>` : "");
-      $("raceList").innerHTML = teams.map(t => row("r" + t.rid, t.rk, t.n, t.tot,
+      $("raceList").innerHTML = teams.map(t => row("r" + t.rid, t.rk, t.n, t.a, t.tot,
         t.gap > 0 ? "−" + fmt(t.gap) : "Leader", max > 0 ? t.tot / max * 100 : 0, t.rk === 1,
         [["Regular season", t.pf], ...weeks.map((w, i) => [weekLabel(w), t.wk[i]])])).join("");
 
       // Hue Bowl
       const hue = teams.filter(t => hueKeys.has(norm(t.n)) || hueKeys.has(norm(t.h))).map(t => {
         const hw = HUE_WEEKS.map(w => score(t.rid, w));
-        return {rid: t.rid, n: t.n, hw, ht: hw.reduce((a, v) => a + (v || 0), 0)};
+        return {rid: t.rid, n: t.n, a: t.a, hw, ht: hw.reduce((a, v) => a + (v || 0), 0)};
       }).sort((a, b) => b.ht - a.ht);
       const hmax = hue.length ? hue[0].ht : 0;
       hue.forEach(t => { t.rk = 1 + hue.filter(o => o.ht > t.ht).length; t.gap = hmax - t.ht; });
@@ -290,7 +323,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
       else if (hue.length > 1 && hue[0].ht === hue[1].ht) msg = `Tied at the top with ${fmt(hmax)}.`;
       else msg = hue.length > 1 ? `${hue[0].n} leads by ${fmt(hue[0].ht - hue[1].ht)}.` : `${hue[0].n} has ${fmt(hmax)}.`;
       $("hueMsg").textContent = msg;
-      $("hueList").innerHTML = hue.length ? hue.map(t => row("h" + t.rid, t.rk, t.n, t.ht,
+      $("hueList").innerHTML = hue.length ? hue.map(t => row("h" + t.rid, t.rk, t.n, t.a, t.ht,
         hmax === 0 ? "" : t.gap > 0 ? "−" + fmt(t.gap) : "Leader", hmax > 0 ? t.ht / hmax * 100 : 0, hmax > 0 && t.rk === 1,
         HUE_WEEKS.map((w, i) => [weekLabel(w), t.hw[i]]))).join("")
         : `<li class="empty">No Hue Bowl teams found.</li>`;
