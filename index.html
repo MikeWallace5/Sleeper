@@ -186,6 +186,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
   .solo li{position:relative}
   .solo li+li::before{content:"";position:absolute;top:0;right:0;left:64px;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
   .solo .sc{font-size:20px}
+  .solo-card{padding-top:6px}
   </style>
   <section id="v-matchups" aria-labelledby="bigT" hidden>
     <div class="wks" id="wks" role="group" aria-label="Choose a week"></div>
@@ -276,7 +277,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
 .sh-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 20px)}
 .lu{list-style:none;margin:0;padding:0;overflow:hidden}
 .lu li{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 16px 9px 12px;min-height:56px}
-.lu li+li::before{content:"";position:absolute;top:0;right:0;left:72px;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
+.mx-lu .lu li:first-child::before,.lu li+li::before{content:"";position:absolute;top:0;right:0;left:72px;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
 .slot{justify-self:center;min-width:44px;padding:4px 6px;border-radius:7px;text-align:center;font:700 12px/1 var(--round);letter-spacing:.02em;color:var(--sc,var(--label2));background:color-mix(in srgb,var(--sc,#8e8e93) 16%,transparent)}
 .pl{display:grid;gap:2px}
 .pl b{font-weight:400;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -430,6 +431,23 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
     return {name: "Player #" + id, pos: "", team: ""};
   }
 
+  function luRows(m) {
+    const slots = rosterSlots.filter(s => !["BN", "IR", "TAXI"].includes(s));
+    const sp = m.starters_points || [];
+    const rows = m.starters.map((id, i) => {
+      const p = playerInfo(id), slot = slots[i] || (p && p.pos) || "";
+      const label = SLOT[slot] || slot;
+      const color = POS_COLOR[slot] || (p && POS_COLOR[p.pos]) || "#8e8e93";
+      const pts = p ? Number(sp[i] ?? m.players_points?.[id] ?? 0) : null;
+      return `<li><span class="slot" style="--sc:${color}">${esc(label)}</span>` +
+        (p ? `<span class="pl"><b>${esc(p.name)}</b><small>${esc([p.pos, p.team].filter(Boolean).join(" · ") || "—")}</small></span>`
+           : `<span class="pl"><b class="nil">Empty</b><small>No one started here</small></span>`) +
+        `<span class="pp${pts == null ? " nil" : ""}">${pts == null ? "—" : fmt(pts)}</span></li>`;
+    }).join("");
+    const total = Number(m.custom_points ?? m.points ?? sp.reduce((a, v) => a + (Number(v) || 0), 0));
+    return rows + `<li class="tot"><span></span><span class="pl"><b>Total</b></span><span class="pp">${fmt(total)}</span></li>`;
+  }
+
   async function renderLineup(quiet) {
     const t = teamById[sh.rid] || {n: "Team"};
     $("shT").textContent = t.n;
@@ -448,20 +466,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
         $("shBody").innerHTML = `<div class="card"><p class="empty">Sleeper has no lineup for ${esc(t.n)} in Week ${sh.week}.</p></div>`;
         return;
       }
-      const slots = rosterSlots.filter(s => !["BN", "IR", "TAXI"].includes(s));
-      const sp = m.starters_points || [];
-      const rows = m.starters.map((id, i) => {
-        const p = playerInfo(id), slot = slots[i] || (p && p.pos) || "";
-        const label = SLOT[slot] || slot;
-        const color = POS_COLOR[slot] || (p && POS_COLOR[p.pos]) || "#8e8e93";
-        const pts = p ? Number(sp[i] ?? m.players_points?.[id] ?? 0) : null;
-        return `<li><span class="slot" style="--sc:${color}">${esc(label)}</span>` +
-          (p ? `<span class="pl"><b>${esc(p.name)}</b><small>${esc([p.pos, p.team].filter(Boolean).join(" · ") || "—")}</small></span>`
-             : `<span class="pl"><b class="nil">Empty</b><small>No one started here</small></span>`) +
-          `<span class="pp${pts == null ? " nil" : ""}">${pts == null ? "—" : fmt(pts)}</span></li>`;
-      }).join("");
-      const total = Number(m.custom_points ?? m.points ?? sp.reduce((a, v) => a + (Number(v) || 0), 0));
-      $("shBody").innerHTML = `<ul class="card lu">${rows}<li class="tot"><span></span><span class="pl"><b>Total</b></span><span class="pp">${fmt(total)}</span></li></ul>` +
+      $("shBody").innerHTML = `<ul class="card lu">${luRows(m)}</ul>` +
         (players ? "" : `<p class="lf">Player names appear once the daily player list has been downloaded.</p>`);
     } catch (e) {
       if (want === `${sh.rid}:${sh.week}`) $("shBody").innerHTML = `<div class="card"><p class="empty">Couldn't load this lineup from Sleeper. ${esc(e.message)}</p></div>`;
@@ -627,24 +632,30 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
           `<div class="mx-lu"${isOpen ? "" : " hidden"}>${lineupGrid(g.a, g.b)}</div></li>`;
       }).join("") : `<li class="card"><p class="empty">Sleeper has no matchups for Week ${w}.</p></li>`;
 
-      $("mxSolo").innerHTML = solo.length ? `<h2 class="lh" style="margin-top:24px">Not in a matchup this week</h2><ul class="card list solo">` +
+      $("mxSolo").innerHTML = solo.length ? `<h2 class="lh" style="margin-top:24px">Not in a matchup this week</h2><ul class="mxs">` +
         solo.sort((x, y) => pts(y) - pts(x)).map(m => {
           const t = teamById[m.roster_id] || {n: `Team ${m.roster_id}`, a: ""};
-          return `<li><div class="mx-t">${av(t.n, t.a)}<span class="nm">${esc(t.n)}</span><span class="sc">${fmt(pts(m))}</span></div></li>`;
+          const k = `s${w}-${m.roster_id}`, isOpen = open.has(k);
+          const body = Array.isArray(m.starters) && m.starters.length ? `<ul class="lu">${luRows(m)}</ul>` : `<p class="empty">Sleeper has no lineup for ${esc(t.n)} this week.</p>`;
+          return `<li class="card mx solo-card"><div class="mx-t">${av(t.n, t.a)}<span class="nm">${esc(t.n)}</span><span class="sc">${fmt(pts(m))}</span></div>` +
+            `<button class="mx-f" type="button" data-k="${k}" aria-expanded="${isOpen}"><span class="lk">${jersey}Starting lineup</span>${chev}</button>` +
+            `<div class="mx-lu"${isOpen ? "" : " hidden"}>${body}</div></li>`;
         }).join("") + `</ul>` : "";
       if (!players) $("mxSolo").insertAdjacentHTML("beforeend", `<p class="lf">Player names appear once the daily player list has been downloaded.</p>`);
     } catch (e) {
       if (w === mw) $("mxList").innerHTML = `<li class="card"><p class="empty">Couldn't load Week ${w} from Sleeper. ${esc(e.message)}</p></li>`;
     }
   }
-  $("mxList").addEventListener("click", e => {
+  function onCardToggle(e) {
     const b = e.target.closest(".mx-f");
     if (!b) return;
     const on = b.getAttribute("aria-expanded") !== "true";
     b.setAttribute("aria-expanded", on);
     b.nextElementSibling.hidden = !on;
     on ? open.add(b.dataset.k) : open.delete(b.dataset.k);
-  });
+  }
+  $("mxList").addEventListener("click", onCardToggle);
+  $("mxSolo").addEventListener("click", onCardToggle);
 
   // ----- money (finances.csv in this repo) -----
   // Layout: team name first; each "... Total" column is a dollar line item, and the column before it is its count;
