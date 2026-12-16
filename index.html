@@ -67,7 +67,11 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
 .sum-h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--label2)}
 .tile{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none}
 .tile svg{width:18px;height:18px}
-.tile.blue{background:var(--blue)}.tile.orange{background:var(--orange)}.tile.green{background:var(--greenF)}
+.tile.blue{background:var(--blue)}.tile.indigo{background:light-dark(#5856d6,#5e5ce6)}
+.tile.sm{width:29px;height:29px;border-radius:7px}
+.tile.sm svg{width:19px;height:19px}
+.lk{display:flex;align-items:center;gap:12px}
+.tile.indigo .n{fill:light-dark(#5856d6,#5e5ce6)}.tile.orange{background:var(--orange)}.tile.green{background:var(--greenF)}
 .sum-who{display:flex;align-items:center;gap:12px;margin-top:14px}
 .sum-name{font-size:22px;font-weight:700;line-height:1.15}
 .sum-num{display:flex;align-items:baseline;gap:6px;margin-top:10px;font-family:var(--round)}
@@ -114,8 +118,9 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
 .det b.nil{color:var(--label3)}
 .empty{padding:16px;color:var(--label2);font-size:15px}
 .det li.act{padding:0}
-.lineup{width:100%;display:flex;justify-content:space-between;align-items:center;padding:11px 16px 11px 96px;color:var(--blue);font-size:15px;text-align:left;min-height:44px}
+.lineup{width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 16px 8px 96px;color:var(--label);font-size:16px;text-align:left;min-height:48px}
 .lineup:active{background:var(--press)}
+.det .lineup .lk{color:var(--label)}
 .lineup svg{width:12px;height:12px;color:var(--label3)}
 @media(max-width:360px){.lineup{padding-left:16px}}
 @media(max-width:360px){.row{grid-template-columns:18px 34px minmax(0,1fr) auto 12px;gap:0 10px}.av{width:34px;height:34px}.det li{padding-left:16px}.list{--inset:16px}}
@@ -160,7 +165,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
   .mx-t.ahead .sc{color:var(--label)}
   .mx-t.ahead .nm{font-weight:600}
   .mx-t .sc svg{width:9px;height:9px}
-  .mx-f{position:relative;width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:12px 14px;min-height:44px;color:var(--blue);font-size:15px;text-align:left}
+  .mx-f{position:relative;width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:9px 14px;min-height:48px;color:var(--label);font-size:17px;text-align:left}
   .mx-f::before{content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
   .mx-f:active{background:var(--press)}
   .mx-f[aria-expanded=true] .chev{transform:rotate(90deg)}
@@ -326,6 +331,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
   const fmt = v => v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
   const open = new Set();
+  const jersey = '<span class="tile indigo sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8.6 2.8 3.2 5.6a1 1 0 0 0-.45 1.3l1.7 3.7a1 1 0 0 0 1.3.5l1.25-.55V20a1.2 1.2 0 0 0 1.2 1.2h7.6a1.2 1.2 0 0 0 1.2-1.2v-8.95l1.25.55a1 1 0 0 0 1.3-.5l1.7-3.7a1 1 0 0 0-.45-1.3L15.4 2.8c-.5 1.6-1.85 2.6-3.4 2.6s-2.9-1-3.4-2.6z"/><path d="M10.2 10.3h3.6v1.3h-2.3v1h2.3v4.1h-3.6v-1.3h2.3v-1.5h-2.3z" class="n"/></svg></span>';
   let lastLoad = 0, liveWeek = false, loading = false, subText = "";
 
   // ----- tabs and the iOS-style collapsing title -----
@@ -388,7 +394,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
       `<span class="mid"><span class="nm">${esc(name)}</span>${barHtml}</span>` +
       `<span class="val"><b class="${valCls}">${val}</b><small>${sub}</small></span>${chev}</button>` +
       `<ul class="det"${isOpen ? "" : " hidden"}>` +
-      (rid != null ? `<li class="act"><button class="lineup" type="button" data-rid="${rid}">Starting lineup<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></li>` : "") +
+      (rid != null ? `<li class="act"><button class="lineup" type="button" data-rid="${rid}"><span class="lk">${jersey}Starting lineup</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></li>` : "") +
       details.map(([l, v, c]) => `<li><span>${esc(l)}</span><b class="${c || ""}">${v}</b></li>`).join("") +
       `</ul></li>`;
   }
@@ -617,7 +623,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
         const pa = pts(g.a), pb = g.b ? pts(g.b) : 0;
         return `<li class="card mx"><div class="mx-h"><span>${esc(g.label || `Matchup ${i + 1}`)}</span>${pill}</div>` +
           teamLine(g.a, pa, pb, !!g.b) + (g.b ? teamLine(g.b, pb, pa, true) : "") +
-          `<button class="mx-f" type="button" data-k="${k}" aria-expanded="${isOpen}">Starting lineups${chev}</button>` +
+          `<button class="mx-f" type="button" data-k="${k}" aria-expanded="${isOpen}"><span class="lk">${jersey}Starting lineups</span>${chev}</button>` +
           `<div class="mx-lu"${isOpen ? "" : " hidden"}>${lineupGrid(g.a, g.b)}</div></li>`;
       }).join("") : `<li class="card"><p class="empty">Sleeper has no matchups for Week ${w}.</p></li>`;
 
