@@ -204,6 +204,10 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
 .sh-t{text-align:center}
 .sh-t h2{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sh-t p{font-size:13px;color:var(--label2);margin-top:1px}
+.sh-ref{width:44px;height:44px;display:grid;place-items:center;color:var(--blue)}
+.sh-ref:active{opacity:.4}
+.sh-ref svg{width:21px;height:21px}
+.sh-ref.spin svg{animation:spin .9s linear infinite}
 .sh-done{grid-column:3;color:var(--blue);font-weight:600;font-size:17px;min-height:44px;padding:0 8px;justify-self:end}
 .sh-done:active{opacity:.4}
 .sh-week{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px 12px}
@@ -229,7 +233,8 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
   <div class="sh-top" id="shTop">
     <div class="grab"></div>
     <div class="sh-head">
-      <div class="sh-t" style="grid-column:2"><h2 id="shT">Starting lineup</h2><p>Starting lineup</p></div>
+      <button class="sh-ref" id="shRef" type="button" aria-label="Refresh this lineup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.2h-4.2"/></svg></button>
+      <div class="sh-t"><h2 id="shT">Starting lineup</h2><p id="shS">Starting lineup</p></div>
       <button class="sh-done" id="shDone" type="button">Done</button>
     </div>
     <div class="sh-week">
@@ -337,13 +342,14 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
   // ----- starting lineup sheet -----
   // Starters come from each week's Sleeper matchup; names come from players.json, which a daily GitHub Action keeps current.
   const mCache = {};               // week -> matchups for that week
+  const mTime = {};                // week -> when those matchups were fetched
   let rosterSlots = [], curWeek = LAST_WEEK, teamById = {}, players = null, playersTried = false;
   let sh = {rid: null, week: 1, back: null};
   const SLOT = {FLEX: "FLEX", SUPER_FLEX: "SFLX", REC_FLEX: "W/T", WRRB_FLEX: "W/R", WRRB_WRT: "W/R/T", IDP_FLEX: "IDP", DEF: "D/ST"};
   const POS_COLOR = {QB: "#ff2d55", RB: "#30b04f", WR: "#0a84ff", TE: "#ff9500", K: "#af52de", DEF: "#a2845e"};
 
   async function weekMatchups(w) {
-    if (!mCache[w]) mCache[w] = get(`league/${leagueId}/matchups/${w}`).catch(e => { delete mCache[w]; throw e; });
+    if (!mCache[w]) mCache[w] = get(`league/${leagueId}/matchups/${w}`).then(d => { mTime[w] = Date.now(); return d; }).catch(e => { delete mCache[w]; throw e; });
     return mCache[w];
   }
   async function loadPlayers() {
@@ -363,17 +369,19 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
     return {name: "Player #" + id, pos: "", team: ""};
   }
 
-  async function renderLineup() {
+  async function renderLineup(quiet) {
     const t = teamById[sh.rid] || {n: "Team"};
     $("shT").textContent = t.n;
     $("shW").textContent = `Week ${sh.week}${sh.week === curWeek ? " · now" : ""}`;
     $("shPrev").disabled = sh.week <= 1;
     $("shNext").disabled = sh.week >= curWeek;
     const want = `${sh.rid}:${sh.week}`;
-    $("shBody").innerHTML = `<div class="card"><p class="empty">Loading lineup…</p></div>`;
+    if (!quiet) $("shBody").innerHTML = `<div class="card"><p class="empty">Loading lineup…</p></div>`;
+    $("shS").textContent = "Starting lineup";
     try {
       const [ms] = await Promise.all([weekMatchups(sh.week), loadPlayers()]);
       if (want !== `${sh.rid}:${sh.week}`) return; // user moved on while this loaded
+      if (mTime[sh.week]) $("shS").textContent = "Starting lineup · updated " + new Date(mTime[sh.week]).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
       const m = (ms || []).find(x => x.roster_id === sh.rid);
       if (!m || !Array.isArray(m.starters) || !m.starters.length) {
         $("shBody").innerHTML = `<div class="card"><p class="empty">Sleeper has no lineup for ${esc(t.n)} in Week ${sh.week}.</p></div>`;
@@ -415,6 +423,14 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
     document.documentElement.style.overflow = "";
     if (sh.back && document.contains(sh.back)) sh.back.focus();
   }
+  async function refreshLineup() {
+    if ($("shRef").classList.contains("spin")) return;
+    $("shRef").classList.add("spin");
+    delete mCache[sh.week];
+    if (!players) playersTried = false;
+    try { await renderLineup(true); } finally { $("shRef").classList.remove("spin"); }
+  }
+  $("shRef").addEventListener("click", refreshLineup);
   $("shDone").addEventListener("click", closeLineup);
   $("sheetBg").addEventListener("click", closeLineup);
   $("shPrev").addEventListener("click", () => { if (sh.week > 1) { sh.week--; renderLineup(); } });
@@ -575,7 +591,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
       for (let w = Math.min(po, HUE_WEEKS[0]); w <= Math.min(LAST_WEEK, current); w++) fetchWeeks.push(w);
       const results = await Promise.all(fetchWeeks.map(w => get(`league/${leagueId}/matchups/${w}`)));
       const byWeek = {};
-      fetchWeeks.forEach((w, i) => { byWeek[w] = results[i] || []; mCache[w] = Promise.resolve(byWeek[w]); });
+      fetchWeeks.forEach((w, i) => { byWeek[w] = results[i] || []; mCache[w] = Promise.resolve(byWeek[w]); mTime[w] = Date.now(); });
       rosterSlots = Array.isArray(league.roster_positions) ? league.roster_positions : [];
       curWeek = Math.max(1, Math.min(current, LAST_WEEK));
       const score = (rid, w) => {
@@ -651,6 +667,7 @@ main{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,
 
       liveWeek = inSeason && current >= Math.min(po, HUE_WEEKS[0]) && current <= LAST_WEEK;
       lastLoad = Date.now();
+      if ($("sheet").classList.contains("open")) renderLineup(true);
       $("sub").textContent = `${subText} · Updated ${new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}`;
     } catch (e) {
       $("sub").textContent = "Couldn't reach Sleeper. Tap refresh to try again.";
